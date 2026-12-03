@@ -165,6 +165,3 @@ Once approved, your pull request will be merged into the main branch. Congratula
 
 Maintained by [Rushikesh-Bolusani](https://github.com/Rushikesh-Bolusani).
 
-## Acknowledgements
-
-Based on [ai-course-generator](https://github.com/mrpankajpandey/ai-course-generator) by mrpankajpandey, with later changes by Vigneshbolusani18.
