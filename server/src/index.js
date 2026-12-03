@@ -18,7 +18,7 @@ if (missing.length) {
 
 const app = createApp({
   db: createDb(env.DATABASE_URL),
-  ai: createAi({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || "gemini-2.5-flash" }),
+  ai: createAi({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || "gemini-3.5-flash-lite" }),
   youtube: createYoutube(env.YOUTUBE_API_KEY),
   auth: clerkAuth,
   adminEmails: (env.ADMIN_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
