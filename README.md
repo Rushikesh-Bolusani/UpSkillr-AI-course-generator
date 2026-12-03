@@ -71,7 +71,7 @@ An AI-powered platform for creating and managing online courses. Built using **R
 - **Clone the repository**
 
    ```bash
-    git clone https://github.com/Rushikesh-Bolusani/UpSkillr-AI-course-generator.git
+    git clone https://github.com/User-Name/UpSkillr-AI-course-generator.git
    ```
 - **Navigate to the project directory**
 
