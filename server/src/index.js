@@ -18,7 +18,10 @@ if (missing.length) {
 
 const app = createApp({
   db: createDb(env.DATABASE_URL),
-  ai: createAi({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || "gemini-3.5-flash-lite" }),
+  ai: createAi({
+    apiKey: env.GEMINI_API_KEY,
+    models: [env.GEMINI_MODEL || "gemini-3.5-flash-lite", env.GEMINI_FALLBACK_MODEL || "gemini-3.6-flash"],
+  }),
   youtube: createYoutube(env.YOUTUBE_API_KEY),
   auth: clerkAuth,
   adminEmails: (env.ADMIN_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
@@ -28,7 +31,7 @@ const app = createApp({
 const dist = fileURLToPath(new URL("../../client/dist", import.meta.url));
 if (existsSync(dist)) {
   app.use(express.static(dist));
-  app.get("*", (req, res) => res.sendFile("index.html", { root: dist }));
+  app.get("/{*splat}", (req, res) => res.sendFile("index.html", { root: dist }));
 }
 app.use(errorHandler);
 

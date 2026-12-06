@@ -10,7 +10,7 @@ const CourseFinish = () => {
   if (!course) return null;
   if (!course.isOwner) return <Navigate to={`/course/${course.courseId}`} replace />;
   return (
-    <div className="px-10 md:px-20 lg:px-44 my-7">
+    <div className="max-w-5xl mx-auto">
       <h2 className="text-center font-bold text-2xl my-3 text-primary">
         Congrats! your course is now Ready..
       </h2>

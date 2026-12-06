@@ -29,7 +29,7 @@ const CourseLayout = () => {
   if (!course) return null;
   if (!course.isOwner) return <Navigate to={`/course/${course.courseId}`} replace />;
   return (
-    <div className="w-full mt-10 px-7 md:px-20 lg:px-44">
+    <div className="max-w-5xl mx-auto">
       <h2 className="font-bold text-center text-2xl">Course Layout</h2>
       <Loading loading={loading} />
       <CourseBasicInfo course={course} onSaved={setCourse} />

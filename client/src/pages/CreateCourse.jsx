@@ -116,7 +116,7 @@ const CreateCourse = () => {
         </div>
       </div>
 
-      <div className="px-10 md:px-20 lg:px-44 mt-10">
+      <div className="max-w-5xl mx-auto mt-10">
         {/* components */}
         {activeIndex == 0 ? (
           <SelectCategory />

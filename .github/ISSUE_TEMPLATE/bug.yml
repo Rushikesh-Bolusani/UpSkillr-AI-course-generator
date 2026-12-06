@@ -42,7 +42,7 @@ body:
         - label: 'I have checked the existing issues'
           required: true
 
-        - label: 'I have read the [Contributing Guidelines](CONTRIBUTING.md)'
+        - label: 'I have read the [Contributing Guidelines](https://github.com/Rushikesh-Bolusani/UpSkillr-AI-course-generator/blob/main/CONTRIBUTING.md)'
           required: true
 
         - label: 'I am willing to work on this issue (optional)'

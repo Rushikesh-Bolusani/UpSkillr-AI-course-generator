@@ -35,21 +35,26 @@ const CHAPTER_SCHEMA = {
   },
 };
 
-export const createAi = ({ apiKey, model }) => {
-  const client = new GoogleGenAI({ apiKey });
-
+// Each model is retried on 429/5xx by the SDK; if one still fails (overloaded, retired), the next is tried.
+export const createAi = ({
+  apiKey,
+  models,
+  client = new GoogleGenAI({ apiKey, httpOptions: { timeout: 60_000, retryOptions: { attempts: 3, initialDelay: 1, maxDelay: 4 } } }),
+}) => {
   const generate = async (contents, responseSchema) => {
-    try {
-      const result = await client.models.generateContent({
-        model,
-        contents,
-        config: { responseMimeType: "application/json", responseSchema },
-      });
-      return JSON.parse(result.text);
-    } catch (error) {
-      console.error("Gemini request failed:", error.message);
-      throw new HttpError(502, "AI generation failed, please try again");
+    for (const model of models) {
+      try {
+        const result = await client.models.generateContent({
+          model,
+          contents,
+          config: { responseMimeType: "application/json", responseSchema },
+        });
+        return JSON.parse(result.text);
+      } catch (error) {
+        console.error(`Gemini request failed (${model}):`, error.message);
+      }
     }
+    throw new HttpError(502, "AI generation failed, please try again");
   };
 
   return {

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 
 // Calls the Express API, attaching the Clerk session token when signed in.
 export const useApi = () => {

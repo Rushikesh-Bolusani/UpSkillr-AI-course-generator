@@ -7,23 +7,30 @@ import { Progress } from "@/components/ui/progress";
 import { HiOutlineHome } from "react-icons/hi";
 import { CiPower } from "react-icons/ci";
 import { HiOutlineShieldCheck } from "react-icons/hi";
-import { HiOutlineSquare3Stack3D } from "react-icons/hi2";
-import { useClerk } from "@clerk/clerk-react";
+import { HiOutlinePlusCircle, HiOutlineSquare3Stack3D } from "react-icons/hi2";
+import { useClerk, useUser, UserButton } from "@clerk/react";
 
 const Sidebar = () => {
   const path = useLocation().pathname;
   const { signOut } = useClerk();
 
   const { account, isAdmin } = useAccount();
+  const { user } = useUser();
   const handleLogout = async () => {
     await signOut({ redirectUrl: '/' }); // Redirect after logout
   };
   const menu = [
     {
       id: 1,
-      name: "home",
+      name: "Dashboard",
       icon: <HiOutlineHome />,
       path: "/dashboard",
+    },
+    {
+      id: 6,
+      name: "Create Course",
+      icon: <HiOutlinePlusCircle />,
+      path: "/create-course",
     },
     {
       id: 2,
@@ -64,7 +71,14 @@ const Sidebar = () => {
   const needsUpgrade = !isAdmin && courseCount >= maxCourses;
   return (
     <div className="fixed h-full md:w-64 p-4 shadow-md">
-      <img src={"/logo.png"} width={44} height={44} />
+      <Link to="/"><img src={"/logo.png"} width={44} height={44} alt="Logo" /></Link>
+      <div className="flex items-center gap-3 my-4 p-3 rounded-lg bg-gray-50">
+        <UserButton />
+        <div className="min-w-0">
+          <p className="font-medium text-sm truncate">{user?.fullName || user?.username}</p>
+          <p className="text-xs text-gray-500 truncate">{user?.primaryEmailAddress?.emailAddress}</p>
+        </div>
+      </div>
       <hr className="my-3" />
       <ul>
         {menu.map((item) => (

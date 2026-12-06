@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useClerk } from "@clerk/clerk-react";
+import { useClerk } from "@clerk/react";
 
 const Logout = () => {
   const { signOut } = useClerk();
