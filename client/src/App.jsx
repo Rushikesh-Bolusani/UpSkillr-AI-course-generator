@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { Outlet, Route, Routes } from "react-router-dom";
-import { RedirectToSignIn, SignedIn, SignedOut, SignIn, SignUp } from "@clerk/clerk-react";
+import { RedirectToSignIn, Show, SignIn, SignUp } from "@clerk/react";
 import DashboardHeader from "@/components/dashboard/Header";
 import Sidebar from "@/components/dashboard/Sidebar";
 import { UserCourseListContext } from "@/context/UserCourseListContext";
@@ -8,6 +8,7 @@ import { UserInputContext } from "@/context/UserInputContext";
 import AboutUs from "@/pages/AboutUs";
 import AuthPage from "@/pages/AuthPage";
 import ContactUs from "@/pages/ContactUs";
+import Header from "@/components/site/Header";
 import Home from "@/pages/Home";
 import NotFound from "@/pages/NotFound";
 import TermsAndCondition from "@/pages/TermsAndCondition";
@@ -26,37 +27,39 @@ const Upgrade = lazy(() => import("@/pages/Upgrade"));
 
 const Protected = () => (
   <>
-    <SignedIn><Outlet /></SignedIn>
-    <SignedOut><RedirectToSignIn /></SignedOut>
+    <Show when="signed-in"><Outlet /></Show>
+    <Show when="signed-out"><RedirectToSignIn /></Show>
   </>
 );
 
-const DashboardLayout = () => {
+// Signed-in pages: sidebar (profile + menu) on desktop, header with a menu on mobile.
+const AppLayout = () => {
   // { isAdmin, courseCount, courseLimit } from GET /api/me
   const [account, setAccount] = useState();
-  return (
-    <UserCourseListContext.Provider value={{ account, setAccount }}>
-      <div className="md:w-64 hidden md:block"><Sidebar /></div>
-      <div className="md:ml-64">
-        <DashboardHeader />
-        <div className="p-10"><Outlet /></div>
-      </div>
-    </UserCourseListContext.Provider>
-  );
-};
-
-const CreateCourseLayout = () => {
   const [userCourseInput, setUserCourseInput] = useState({});
-  const [account, setAccount] = useState();
   return (
     <UserCourseListContext.Provider value={{ account, setAccount }}>
       <UserInputContext.Provider value={{ userCourseInput, setUserCourseInput }}>
-        <DashboardHeader />
-        <Outlet />
+        <div className="md:w-64 hidden md:block"><Sidebar /></div>
+        <div className="md:ml-64">
+          <DashboardHeader />
+          <div className="p-5 md:p-10"><Outlet /></div>
+        </div>
       </UserInputContext.Provider>
     </UserCourseListContext.Provider>
   );
 };
+
+// Course links are shared publicly: visitors get the site header, signed-in users the app layout.
+const CourseShell = () => (
+  <>
+    <Show when="signed-in"><AppLayout /></Show>
+    <Show when="signed-out">
+      <Header />
+      <div className="p-5 md:p-10"><Outlet /></div>
+    </Show>
+  </>
+);
 
 const App = () => (
   <Suspense fallback={null}>
@@ -68,20 +71,20 @@ const App = () => (
       <Route path="/explore-course" element={<ExplorePublic />} />
       <Route path="/sign-in/*" element={<AuthPage><SignIn routing="path" path="/sign-in" /></AuthPage>} />
       <Route path="/sign-up/*" element={<AuthPage><SignUp routing="path" path="/sign-up" /></AuthPage>} />
-      <Route path="/course/:courseId" element={<Course />} />
+      <Route element={<CourseShell />}>
+        <Route path="/course/:courseId" element={<Course />} />
+      </Route>
       <Route path="/course/:courseId/start" element={<CourseStart />} />
       <Route element={<Protected />}>
-        <Route path="/dashboard" element={<DashboardLayout />}>
-          <Route index element={<Dashboard />} />
-          <Route path="explore" element={<Explore />} />
-          <Route path="upgrade" element={<Upgrade />} />
-          <Route path="admin-users" element={<AdminUsers />} />
-          <Route path="logout" element={<Logout />} />
-        </Route>
-        <Route path="/create-course" element={<CreateCourseLayout />}>
-          <Route index element={<CreateCourse />} />
-          <Route path=":courseId" element={<CourseLayout />} />
-          <Route path=":courseId/finish" element={<CourseFinish />} />
+        <Route element={<AppLayout />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/dashboard/explore" element={<Explore />} />
+          <Route path="/dashboard/upgrade" element={<Upgrade />} />
+          <Route path="/dashboard/admin-users" element={<AdminUsers />} />
+          <Route path="/dashboard/logout" element={<Logout />} />
+          <Route path="/create-course" element={<CreateCourse />} />
+          <Route path="/create-course/:courseId" element={<CourseLayout />} />
+          <Route path="/create-course/:courseId/finish" element={<CourseFinish />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFound />} />

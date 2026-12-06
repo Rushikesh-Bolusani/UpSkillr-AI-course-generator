@@ -68,9 +68,10 @@ const CourseBasicInfo = ({ course, onSaved, edit=true }) => {
           <label htmlFor="upload-image">
             <img
               src={selectedFile ? selectedFile : "/course-cover.svg"}
+              alt="Course banner"
               width={600}
               height={300}
-              className="w-ful rounded-xl h-[250px] object-cover cursor-pointer"
+              className="w-full rounded-xl h-[250px] object-cover cursor-pointer"
             />
          </label>
          {edit &&

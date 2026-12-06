@@ -11,7 +11,7 @@ const SelectCategory = () => {
     }));
   };
   return (
-    <div className="px-10 md:px-20">
+    <div className="">
       <h2 className="my-5">Select the course category</h2>
       <div className="grid grid-cols-3 gap-10  ">
         {CategoryList.map((item, index) => (

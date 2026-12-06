@@ -21,6 +21,7 @@ const CourseCard = ({ course, refreshData, displayUser = false }) => {
       <Link to={"/course/" + course?.courseId}>
         <img
           src={course?.courseBanner}
+          alt={course?.name || "Course banner"}
           width={300}
           height={200}
           className="w-full h-[200px] rounded-md object-cover"
@@ -51,6 +52,7 @@ const CourseCard = ({ course, refreshData, displayUser = false }) => {
           <div className="flex items-center gap-2 mt-2">
             <img
               src={course?.userProfileImage}
+              alt=""
               width={30}
               height={30}
               className="rounded-full"

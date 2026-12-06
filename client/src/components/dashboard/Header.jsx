@@ -1,10 +1,11 @@
 import { useAccount } from "@/lib/useAccount";
 import { Link, useLocation } from "react-router-dom";
-import { useClerk, UserButton } from "@clerk/clerk-react";
+import { useClerk, UserButton } from "@clerk/react";
 import React from "react";
 import { CiPower } from "react-icons/ci";
 import {
   HiOutlineHome,
+  HiOutlinePlusCircle,
   HiOutlineShieldCheck,
   HiOutlineSquare3Stack3D,
 } from "react-icons/hi2";
@@ -27,9 +28,15 @@ const Header = () => {
   const menu = [
     {
       id: 1,
-      name: "home",
+      name: "Dashboard",
       icon: <HiOutlineHome />,
       path: "/dashboard",
+    },
+    {
+      id: 6,
+      name: "Create Course",
+      icon: <HiOutlinePlusCircle />,
+      path: "/create-course",
     },
     {
       id: 2,
@@ -66,8 +73,8 @@ const Header = () => {
     <div className="flex justify-between items-center gap-2 p-5 shadow-sm">
       <div className="flex items-center gap-2">
            <Link className="flex items-center gap-2 cursor-pointer" to={'/'}>
-        <img src={"/logo.png"} width={44} height={44} />{" "}
-        <span className="font-bold text-xl">AI Course Generator</span>
+        <img src={"/logo.png"} width={44} height={44} alt="Logo" />{" "}
+        <span className="hidden sm:inline font-bold text-xl">AI Course Generator</span>
            </Link>
 
       </div>

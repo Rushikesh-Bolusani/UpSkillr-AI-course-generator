@@ -18,7 +18,7 @@ const SelectOption = () => {
     }));
   };
   return (
-    <div className="px-10 md:px-20 lg:px-44">
+    <div className="">
       <div className="grid grid-cols-2 gap-10">
         <div>
           <label htmlFor="" className="text-xm">

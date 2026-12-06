@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/clerk-react";
+import { useUser } from "@clerk/react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAccount } from "@/lib/useAccount";

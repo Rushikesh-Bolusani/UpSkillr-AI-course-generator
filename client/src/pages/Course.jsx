@@ -3,15 +3,13 @@ import ChapterList from "@/components/create/ChapterList";
 import CourseBasicInfo from "@/components/create/CourseBasicInfo";
 import CourseDetail from "@/components/create/CourseDetail";
 import PageTitle from "@/components/PageTitle";
-import Header from "@/components/site/Header";
 import { useCourse } from "@/lib/useCourse";
 
 const Course = () => {
   const { course, error } = useCourse();
   return (
-    <div>
-      <Header />
-      <div className="px-10 p-10 md:px-20 lg:px-44">
+    <div className="max-w-5xl mx-auto">
+      <div>
         {error && <p>{error}</p>}
         {course && (
           <>
