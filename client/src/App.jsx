@@ -18,6 +18,7 @@ const Course = lazy(() => import("@/pages/Course"));
 const CourseFinish = lazy(() => import("@/pages/CourseFinish"));
 const CourseLayout = lazy(() => import("@/pages/CourseLayout"));
 const CourseStart = lazy(() => import("@/pages/CourseStart"));
+const Certificate = lazy(() => import("@/pages/Certificate"));
 const CreateCourse = lazy(() => import("@/pages/CreateCourse"));
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Explore = lazy(() => import("@/pages/Explore"));
@@ -40,10 +41,10 @@ const AppLayout = () => {
   return (
     <UserCourseListContext.Provider value={{ account, setAccount }}>
       <UserInputContext.Provider value={{ userCourseInput, setUserCourseInput }}>
-        <div className="md:w-64 hidden md:block"><Sidebar /></div>
-        <div className="md:ml-64">
+        <Sidebar />
+        <div className="md:pl-64">
           <DashboardHeader />
-          <div className="p-5 md:p-10"><Outlet /></div>
+          <main className="mx-auto max-w-6xl p-4 sm:p-6 md:p-8"><Outlet /></main>
         </div>
       </UserInputContext.Provider>
     </UserCourseListContext.Provider>
@@ -56,7 +57,7 @@ const CourseShell = () => (
     <Show when="signed-in"><AppLayout /></Show>
     <Show when="signed-out">
       <Header />
-      <div className="p-5 md:p-10"><Outlet /></div>
+      <main className="mx-auto max-w-6xl p-4 sm:p-6 md:p-10"><Outlet /></main>
     </Show>
   </>
 );
@@ -75,6 +76,7 @@ const App = () => (
         <Route path="/explore-course" element={<ExplorePublic />} />
       </Route>
       <Route path="/course/:courseId/start" element={<CourseStart />} />
+      <Route path="/course/:courseId/certificate" element={<Certificate />} />
       <Route element={<Protected />}>
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />

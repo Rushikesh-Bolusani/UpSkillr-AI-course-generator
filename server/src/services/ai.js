@@ -22,7 +22,21 @@ const LAYOUT_SCHEMA = {
   },
 };
 
-const SECTION = { title: { type: Type.STRING }, description: { type: Type.STRING } };
+const QUIZ_SCHEMA = {
+  type: Type.ARRAY,
+  items: {
+    type: Type.OBJECT,
+    required: ["question", "options", "answer", "explanation"],
+    properties: {
+      question: { type: Type.STRING },
+      options: { type: Type.ARRAY, items: { type: Type.STRING } },
+      answer: { type: Type.INTEGER },
+      explanation: { type: Type.STRING },
+    },
+  },
+};
+
+const SECTION ={ title: { type: Type.STRING }, description: { type: Type.STRING } };
 const chapterSchema = (code) => ({
   type: Type.ARRAY,
   items: {
@@ -84,6 +98,15 @@ export const createAi = ({
           "Return a list of sections with a title and a detailed Markdown description" +
           (code ? ", and a plain-text codeExample where applicable." : ". Do not include code."),
         chapterSchema(code)
+      ),
+    // Questions come from the chapter's own text, so every answer can be found in what the reader just read.
+    chapterQuiz: (topic, chapter, sections) =>
+      generate(
+        `Write 5 multiple-choice questions that test understanding of this chapter. Topic: ${topic}, Chapter: ${chapter}. ` +
+          "Each question has exactly 4 options, the index (0-3) of the one correct option, and a one-sentence explanation. " +
+          "Only ask about facts stated in the chapter text below.\n\n" +
+          sections.map((s) => `## ${s.title}\n${s.description}`).join("\n\n").slice(0, 12_000),
+        QUIZ_SCHEMA
       ),
   };
 };

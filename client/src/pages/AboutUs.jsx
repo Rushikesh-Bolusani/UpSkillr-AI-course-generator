@@ -1,30 +1,29 @@
-import PageTitle from "@/components/PageTitle";
-import React from 'react'
-import Header from '@/components/site/Header'
-import Footer from '@/components/site/Footer'
+import { Link } from "react-router-dom";
+import SitePage from "@/components/site/SitePage";
+import { Button } from "@/components/ui/button";
 
-const AboutUs = () => {
-  return (
-    <>
-    <Header/>
-    <PageTitle title="About Us | AI Course Generator" />
-    <div className="container mx-auto px-4 py-8">
-    <h1 className="text-2xl font-bold mb-4">About Us</h1>
-    <p className="mb-4 text-xl">
-      AI Course Generator turns a topic into a complete course. You choose a category, a level, a length and the number of chapters,
-      and Gemini drafts an outline for you to review and edit.
-    </p>
-    <p className="mb-4 text-xl">
-      Once the outline looks right, the app writes the content for every chapter and adds a related YouTube video to each one.
-      You can track your progress as you read, and share any course with a link.
-    </p>
-    <p className="mb-4 text-lg">
-      Courses you publish appear in Explore, where other learners can find them.
-    </p>
-  </div>
-  <Footer/>
-    </>
-  )
-}
+const facts = [
+  ["Outline first", "You choose a category, topic, level, length and number of chapters. Gemini drafts an outline you can edit before anything else is written."],
+  ["Then every chapter", "Each chapter is written in its own request, with a matching YouTube video. A failed chapter can be retried without losing the rest."],
+  ["Learn and check", "Mark chapters done as you read, take a five-question quiz per chapter, and get a certificate when you finish."],
+  ["Share with everyone", "Finished courses are public. Anyone with the link can read them, and they appear in Explore."],
+];
 
-export default AboutUs
+const AboutUs = () => (
+  <SitePage title="About UpSkillr" eyebrow="About" intro="UpSkillr turns a topic into a complete, structured course in a few minutes.">
+    <div className="grid gap-4 sm:grid-cols-2">
+      {facts.map(([title, text]) => (
+        <div key={title} className="rounded-2xl border bg-card p-6">
+          <h2 className="font-semibold">{title}</h2>
+          <p className="mt-2 text-sm text-muted-foreground">{text}</p>
+        </div>
+      ))}
+    </div>
+    <p className="mt-8 text-muted-foreground">
+      It's an open-source PERN app (PostgreSQL, Express, React, Node), with sign-in by Clerk and content by Google Gemini.
+    </p>
+    <Button asChild variant="startButton" className="mt-6"><Link to="/create-course">Create a course</Link></Button>
+  </SitePage>
+);
+
+export default AboutUs;

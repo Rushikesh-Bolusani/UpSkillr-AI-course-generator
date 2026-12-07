@@ -7,6 +7,12 @@ An AI-powered platform for creating and managing online courses. Built using **R
 
 ## Features :sparkles:
 
+- **Learning tools** :mortar_board:
+    - A five-question quiz per chapter, written from the chapter text, with explanations.
+    - Reading progress saved to your account, so it follows you across devices.
+    - A printable certificate once every chapter is done.
+    - Search and category filters on Explore.
+
 - **User Authentication** :lock:
     - Managed via Clerk.
     - Users can sign up, log in, and manage their profiles securely.
@@ -52,10 +58,10 @@ An AI-powered platform for creating and managing online courses. Built using **R
 
 | Technology      | Description                                                                 |
 |-----------------|-----------------------------------------------------------------------------|
-| **React 18**    | A library for building the user interface.                                  |
-| **Vite 6**      | A fast development server and build tool.                                   |
-| **Express 4**   | A Node.js framework that runs the backend API.                              |
-| **PostgreSQL (Neon)** | Stores courses and chapters.                                          |
+| **React 19**    | A library for building the user interface.                                  |
+| **Vite 8**      | A fast development server and build tool.                                   |
+| **Express 5**   | A Node.js framework that runs the backend API.                              |
+| **PostgreSQL (Neon)** | Stores courses, chapters, quizzes and reading progress.               |
 | **Drizzle ORM** | Handles database queries and table definitions.                             |
 | **Clerk**       | Manages authentication and user profiles securely.                          |
 | **Gemini API**  | Generates AI-powered course content.                                        |
@@ -101,6 +107,26 @@ An AI-powered platform for creating and managing online courses. Built using **R
    ```
 
    Open http://localhost:5173 in your browser.
+
+## Deploying :rocket:
+
+The Express server serves the API and the built React app from one process, so any Node host works (Render, Railway, Fly.io, a VPS).
+
+1. Set the variables from `server/.env.example` on the host, plus `NODE_ENV=production`.
+   Build the client with `VITE_CLERK_PUBLISHABLE_KEY` (and the `VITE_FIREBASE_*` keys) set.
+2. Build command: `npm ci && npm run build`. Start command: `npm start`.
+3. Run `npm run db:push` once against the production database to create the tables and indexes.
+4. Paste `storage.rules` into Firebase Console → Storage → Rules (5 MB JPEG/PNG uploads only).
+
+What production mode adds:
+
+- Security headers: a strict Content-Security-Policy, HSTS, no framing, no MIME sniffing.
+- Limits: 600 API requests per IP per 10 minutes, 60 AI chapter or quiz requests per user per hour,
+  2 free courses per user (admins exempt), 100 KB request bodies.
+- Hashed assets cached for a year, `index.html` never cached, graceful shutdown on `SIGTERM`.
+- `TRUST_PROXY` (default 1 in production) says how many proxies sit in front of the app, so limits see the real visitor IP.
+
+The rate limits live in memory, so they apply per server instance. That is fine for one instance; move them to the database or Redis before scaling out.
 
 ## Contribution Guidelines :raising_hand: 
 

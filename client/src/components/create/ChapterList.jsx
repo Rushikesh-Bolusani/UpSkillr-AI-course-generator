@@ -1,40 +1,36 @@
-import React from "react";
-import { HiOutlineCheckCircle, HiOutlineClock } from "react-icons/hi";
+import { Link } from "react-router-dom";
+import { HiCheck, HiOutlineClock } from "react-icons/hi2";
 import EditChapter from "./EditChapter";
 
-const ChapterList = ({ course, onSaved, edit = true }) => {
-  return (
-    <div className="mt-3 ">
-      <h2 className="font-medium text-xl "> Chapter's</h2>
-      <div className="mt-2">
-        {course?.courseOutput?.course?.chapters.map((chapter, index) => (
-          <div key={index} className="p-5 border rounded-lg mt-2 flex items-center justify-between cursor-pointer">
-            <div className="flex gap-5 items-center">
-              <h2 className="bg-primary flex-none h-10 w-10 rounded-full text-center p-2">
-                {index + 1}
-              </h2>
-              <div>
-                <h2 className="font-medium text-lg">
-                  {chapter?.name}{" "}
-                {edit&& <EditChapter
-                    index={index}
-                    course={course}
-                    onSaved={onSaved}
-                  />}
-                </h2>
-                <p className="text-sm text-muted-foreground">{chapter?.about}</p>
-                <p className="flex gap-2 text-primary items-center">
-                  {" "}
-                  <HiOutlineClock /> {chapter?.duration}
-                </p>
-              </div>
+// `done` lists finished chapter indexes; `startLinks` makes each chapter open in the reader.
+const ChapterList = ({ course, onSaved, edit = true, done = [], startLinks = false }) => (
+  <section className="mt-8">
+    <h2 className="text-lg font-semibold">Chapters</h2>
+    <ol className="mt-4 space-y-3">
+      {course?.courseOutput?.course?.chapters.map((chapter, index) => {
+        const finished = done.includes(index);
+        const body = (
+          <div className="flex gap-4 rounded-2xl border bg-card p-4 transition hover:border-primary/40">
+            <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold ${finished ? "bg-emerald-500 text-white" : "bg-primary/10 text-primary"}`}>
+              {finished ? <HiCheck aria-label="Finished" /> : index + 1}
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-medium">
+                {chapter?.name} {edit && <EditChapter index={index} course={course} onSaved={onSaved} />}
+              </h3>
+              <p className="mt-1 text-sm text-muted-foreground">{chapter?.about}</p>
+              <p className="mt-2 inline-flex items-center gap-1 text-xs text-muted-foreground"><HiOutlineClock /> {chapter?.duration}</p>
             </div>
-            <HiOutlineCheckCircle className="text-4xl flex-none text-muted-foreground" />
           </div>
-        ))}
-      </div>
-    </div>
-  );
-};
+        );
+        return (
+          <li key={index}>
+            {startLinks ? <Link to={`/course/${course.courseId}/start?chapter=${index}`} className="block">{body}</Link> : body}
+          </li>
+        );
+      })}
+    </ol>
+  </section>
+);
 
 export default ChapterList;

@@ -36,9 +36,13 @@ const CategoryNav = ({ className = "" }) => {
   return (
     <Select
       value={value}
-      onValueChange={(v) => navigate(v === ALL ? pathname : `${pathname}?category=${encodeURIComponent(v)}`)}
+      onValueChange={(v) => {
+        const next = new URLSearchParams(params);
+        v === ALL ? next.delete("category") : next.set("category", v);
+        navigate(`${pathname}${next.size ? `?${next}` : ""}`);
+      }}
     >
-      <SelectTrigger aria-label="Course category" className={`w-60 ${className}`}>
+      <SelectTrigger aria-label="Course category" className={`h-10 sm:w-60 ${className}`}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

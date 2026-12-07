@@ -1,39 +1,23 @@
-import React from "react";
-import { HiOutlineChartBar, HiOutlineClock , HiOutlineBookOpen, HiOutlinePlay} from "react-icons/hi";
+import { HiOutlineBookOpen, HiOutlineChartBar, HiOutlineClock, HiOutlinePlayCircle } from "react-icons/hi2";
 
 const CourseDetail = ({ course }) => {
+  const items = [
+    [HiOutlineChartBar, "Level", course?.level],
+    [HiOutlineClock, "Duration", course?.courseOutput?.course?.duration],
+    [HiOutlineBookOpen, "Chapters", course?.courseOutput?.course?.noOfChapters],
+    [HiOutlinePlayCircle, "Videos", course?.includeVideo === "No" ? "Not included" : "Included"],
+  ];
   return (
-    <div className="p-6 border rounded-xl shadow-md mt-3">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-        <div className="flex gap-2">
-          <HiOutlineChartBar className="text-4xl text-primary" />
+    <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+      {items.map(([Icon, label, value]) => (
+        <div key={label} className="flex items-center gap-3 rounded-2xl border bg-card p-4">
+          <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-xl text-primary"><Icon /></span>
           <div>
-            <h2 className="text-xs text-muted-foreground">Skill Level </h2>
-            <h2 className="font-medium text-lg">{course?.level}</h2>
+            <p className="text-xs text-muted-foreground">{label}</p>
+            <p className="font-semibold">{value}</p>
           </div>
         </div>
-        <div className="flex gap-2">
-          <HiOutlineClock className="text-4xl text-primary" />
-          <div>
-            <h2 className="text-xs text-muted-foreground">Duration </h2>
-            <h2 className="font-medium text-lg">{course?.courseOutput?.course?.duration}</h2>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <HiOutlineBookOpen className="text-4xl text-primary" />
-          <div>
-            <h2 className="text-xs text-muted-foreground">No of Chapter </h2>
-            <h2 className="font-medium text-lg">{course?.courseOutput?.course?.noOfChapters}</h2>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <HiOutlinePlay className="text-4xl text-primary" />
-          <div>
-            <h2 className="text-xs text-muted-foreground">Include Video </h2>
-            <h2 className="font-medium text-lg">{course?.includeVideo}</h2>
-          </div>
-        </div>
-      </div>
+      ))}
     </div>
   );
 };

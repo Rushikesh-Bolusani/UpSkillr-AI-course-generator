@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
-import { createApp, errorHandler } from "../src/app.js";
+import { contentSecurityPolicy, createApp, errorHandler } from "../src/app.js";
 import { HttpError } from "../src/errors.js";
 import { rateLimit } from "../src/middleware/rateLimit.js";
 import { cachedLookup } from "../src/middleware/auth.js";
 
-let server, base, pg, aiFails = false, lastChapterCall;
+let server, base, pg, aiFails = false, lastChapterCall, quizCalls = 0;
 // Writes every chapter one request at a time, then publishes, like the client does.
 const generate = async (url, as) => {
   for (const i of [0, 1]) {
@@ -35,7 +35,10 @@ before(async () => {
       "courseOutput" json not null, "createdBy" varchar not null, username varchar, "userProfileImage" varchar,
       "courseBanner" varchar default '/course-cover.svg', publish boolean default false);
     create table chapters (id serial primary key, courseid varchar not null, "chapterId" varchar not null,
-      content json not null, "videoId" varchar not null);`);
+      content json not null, "videoId" varchar not null, quiz json);
+    create table progress (id serial primary key, "userEmail" varchar not null, "courseId" varchar not null,
+      "chapterIndex" integer not null, "completedAt" timestamp not null default now());
+    create unique index progress_user_course_chapter on progress ("userEmail", "courseId", "chapterIndex");`);
   const app = createApp({
     db: drizzle(pg),
     adminEmails: ["admin@test.dev"],
@@ -47,6 +50,14 @@ before(async () => {
         name: "Py", description: "d",
         chapters: Array.from({ length: noOfChapter }, (_, i) => ({ name: `c${i}`, about: "a", duration: "5m" })),
         };
+      },
+      chapterQuiz: async () => {
+        quizCalls++;
+        // one good question and one broken one (3 options), which the server must drop
+        return [
+          { question: "Q?", options: ["a", "b", "c", "d"], answer: 2, explanation: "because" },
+          { question: "Bad", options: ["a", "b", "c"], answer: 0, explanation: "" },
+        ];
       },
       chapterContent: async (topic, chapter, options) => {
         lastChapterCall = { topic, chapter, options };
@@ -148,6 +159,12 @@ test("limits, validation and admin access", async () => {
   const headers = (await fetch(base + "/api/health")).headers;
   assert.equal(headers.get("x-frame-options"), "DENY");
   assert.equal(headers.get("x-content-type-options"), "nosniff");
+  assert.match(headers.get("content-security-policy"), /default-src 'self'.*object-src 'none'.*frame-ancestors 'none'/);
+  // what the app needs from third parties: Clerk sign-in and the YouTube player
+  const csp = contentSecurityPolicy("clerk.example.dev");
+  for (const source of ["https://clerk.example.dev", "https://*.clerk.com", "www.youtube.com", "https://challenges.cloudflare.com"])
+    assert.ok(csp.includes(source), source);
+  assert.match(csp, /frame-src [^;]*https:\/\/www\.youtube\.com/);
 });
 
 test("parallel course creation can't pass the free limit", async () => {
@@ -182,4 +199,44 @@ test("Clerk lookups are cached for a minute", async () => {
   assert.equal(calls, 1);
   t = 60_001;
   assert.equal((await lookup("u1")).n, 2);
+});
+
+test("search, reading progress and chapter quizzes", async () => {
+  const created = await call("POST", "/api/courses", { as: "p@test.dev", body: { ...input, topic: "Search 100% me" } });
+  const id = created.body.courseId;
+  const url = `/api/courses/${id}`;
+  await call("PATCH", url, { as: "p@test.dev", body: { name: "Rust_Basics 100%" } });
+  await generate(url, "p@test.dev");
+
+  // search matches the title, case-insensitively, and treats % and _ as plain text
+  const search = async (q) => (await call("GET", `/api/courses?q=${encodeURIComponent(q)}`)).body.courses.map((c) => c.courseId);
+  assert.deepEqual(await search("rust_basics"), [id]);
+  assert.deepEqual(await search("100%"), [id]);
+  assert.equal((await search("rust%basics")).includes(id), false);
+
+  // progress: per reader, idempotent, only for real chapters
+  assert.equal((await call("PUT", `${url}/progress/0`)).status, 401);
+  assert.equal((await call("PUT", `${url}/progress/0`, { as: "r@test.dev" })).status, 204);
+  assert.equal((await call("PUT", `${url}/progress/0`, { as: "r@test.dev" })).status, 204);
+  assert.equal((await call("PUT", `${url}/progress/1`, { as: "r@test.dev" })).status, 204);
+  assert.equal((await call("PUT", `${url}/progress/5`, { as: "r@test.dev" })).status, 404);
+  assert.equal((await call("DELETE", `${url}/progress/1`, { as: "r@test.dev" })).status, 204);
+  const reading = (await call("GET", "/api/courses/progress", { as: "r@test.dev" })).body;
+  assert.deepEqual(reading.map((r) => [r.course.courseId, r.done]), [[id, [0]]]);
+  assert.equal("createdBy" in reading[0].course, false);
+  assert.deepEqual((await call("GET", "/api/courses/progress", { as: "other@test.dev" })).body, []);
+
+  // quiz: needs sign-in, broken questions are dropped, made once and then reused
+  assert.equal((await call("POST", `${url}/chapters/0/quiz`)).status, 401);
+  const quiz = await call("POST", `${url}/chapters/0/quiz`, { as: "r@test.dev" });
+  assert.deepEqual(quiz.body, [{ question: "Q?", options: ["a", "b", "c", "d"], answer: 2, explanation: "because" }]);
+  await call("POST", `${url}/chapters/0/quiz`, { as: "q@test.dev" });
+  assert.equal(quizCalls, 1);
+  assert.equal((await call("POST", `${url}/chapters/7/quiz`, { as: "r@test.dev" })).status, 404);
+
+  // deleting the course removes its chapters and everyone's progress
+  assert.equal((await call("DELETE", url, { as: "p@test.dev" })).status, 204);
+  assert.deepEqual((await call("GET", "/api/courses/progress", { as: "r@test.dev" })).body, []);
+  const { rows } = await pg.query(`select count(*)::int as n from progress where "courseId" = $1`, [id]);
+  assert.equal(rows[0].n, 0);
 });

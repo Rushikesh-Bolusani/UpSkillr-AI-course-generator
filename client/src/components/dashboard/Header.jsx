@@ -1,123 +1,53 @@
-import { useAccount } from "@/lib/useAccount";
-import { Link, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import { useClerk, UserButton } from "@clerk/react";
-import React from "react";
+import { HiBars3, HiOutlineArrowRightOnRectangle, HiXMark } from "react-icons/hi2";
+import Logo from "@/components/Logo";
 import ThemeToggle from "@/components/ThemeToggle";
-import { CiPower } from "react-icons/ci";
-import {
-  HiOutlineHome,
-  HiOutlinePlusCircle,
-  HiOutlineShieldCheck,
-  HiOutlineSquare3Stack3D,
-} from "react-icons/hi2";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { navItem, useMenu } from "@/components/dashboard/Sidebar";
+import { useAccount } from "@/lib/useAccount";
 
 const Header = () => {
-  const path = useLocation().pathname;
+  useAccount({ load: true });
+  const menu = useMenu();
   const { signOut } = useClerk();
-  const { isAdmin } = useAccount({ load: true });
-  const handleLogout = async () => {
-    await signOut({ redirectUrl: '/' }); // Redirect after logout
-  };
-  const menu = [
-    {
-      id: 1,
-      name: "Dashboard",
-      icon: <HiOutlineHome />,
-      path: "/dashboard",
-    },
-    {
-      id: 6,
-      name: "Create Course",
-      icon: <HiOutlinePlusCircle />,
-      path: "/create-course",
-    },
-    {
-      id: 2,
-      name: "Explore",
-      icon: <HiOutlineSquare3Stack3D />,
-      path: "/dashboard/explore",
-    },
-    {
-      id: 3,
-      name: "Upgrade",
-      icon: <HiOutlineShieldCheck />,
-      path: "/dashboard/upgrade",
-    },
-    ...(isAdmin
-      ? [
-          {
-            id: 5,
-            name: "Admin Users",
-            icon: <HiOutlineShieldCheck />,
-            path: "/dashboard/admin-users",
-          },
-        ]
-      : []),
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => setOpen(false), [pathname]);
 
-    {
-      id: 4,
-      name: "Logout",
-      icon: <CiPower />,
-      path: "/dashboard/logout",
-      isLogout: true,
-    },
-  ];
   return (
-    <div className="flex justify-between items-center gap-2 p-5 shadow-sm">
-      <div className="flex items-center gap-2">
-           <Link className="flex items-center gap-2 cursor-pointer" to={'/'}>
-        <img src={"/logo.png"} width={44} height={44} alt="Logo" />{" "}
-        <span className="hidden sm:inline font-bold text-xl">AI Course Generator</span>
-           </Link>
-
-      </div>
-      <div className="md:hidden">
-            <DropdownMenu className=''>
-              <DropdownMenuTrigger className="p-4">Menu</DropdownMenuTrigger>
-              <DropdownMenuContent>
-        {menu.map((item) => (
-           item.isLogout ? (
-            <li
-            key={item.id}
-            className={`flex items-center gap-2 text-muted-foreground cursor-pointer p-3 hover:bg-accent hover:text-foreground rounded-lg mb-3`}
-            onClick={handleLogout}
+    <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-lg">
+      <div className="flex h-16 items-center justify-between gap-2 px-4 md:px-8">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className="md:hidden rounded-lg p-2 text-2xl hover:bg-accent"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
           >
-            <div>{item.icon}</div>
-            <h2>{item.name}</h2>
-          </li>
-        ) : (
-
-          <Link to={item.path} key={item.id}>
-                <DropdownMenuItem>
-                  <li
-                    key={item.id}
-                    className={`flex text-xs items-center gap-1 text-muted-foreground cursor-pointer p-3 hover:bg-accent hover:text-foreground rounded-lg mb-3 ${
-                      item.path == path && "bg-accent text-foreground"
-                    }`}
-                  >
-                    <div>{item.icon}</div>
-                    <h2>{item.name}</h2>
-                  </li>
-                </DropdownMenuItem>
-          </Link>
-        )
-        ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+            {open ? <HiXMark /> : <HiBars3 />}
+          </button>
+          <Logo to="/dashboard" className="md:hidden" />
+        </div>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <span className="md:hidden"><UserButton /></span>
+        </div>
       </div>
-      <div className="flex items-center gap-2">
-        <ThemeToggle />
-        <UserButton />
-      </div>
-    </div>
+      {open && (
+        <nav className="md:hidden grid gap-1 border-t bg-background p-3" aria-label="App">
+          {menu.map(({ name, icon: Icon, path }) => (
+            <NavLink key={path} to={path} end className={navItem}>
+              <Icon className="text-lg" /> {name}
+            </NavLink>
+          ))}
+          <button type="button" onClick={() => signOut({ redirectUrl: "/" })} className={navItem({ isActive: false })}>
+            <HiOutlineArrowRightOnRectangle className="text-lg" /> Logout
+          </button>
+        </nav>
+      )}
+    </header>
   );
 };
 

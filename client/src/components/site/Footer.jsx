@@ -1,87 +1,47 @@
 import { Link } from "react-router-dom";
 import { FaLinkedin } from "react-icons/fa6";
-import React from 'react'
+import { RxGithubLogo } from "react-icons/rx";
+import Logo from "@/components/Logo";
 
+const columns = [
+  { title: "Product", links: [["Explore courses", "/explore-course"], ["Create a course", "/create-course"], ["Dashboard", "/dashboard"]] },
+  { title: "Company", links: [["About", "/about"], ["Contact", "/contact"], ["Terms & Conditions", "/terms"]] },
+];
 
-const Footer = () => {
-  const menu = [
-    {id:1,
-      name:'About Us',
-      path:'/about'
-    },
-    {id:2,
-      name:'Contact Us',
-      path:'/contact'
-    },
-    {id:3,
-      name:'Terms & Conditions',
-      path:'/terms'
-    },
-  ]
-  return (
-   
-   
-
-    <footer className=" bottom-0 bg-background">
-  <div className="mx-auto max-w-screen-xl px-4 pb-8 pt-16 sm:px-6 lg:px-8 lg:pt-24">
-   
-
-    <div
-      className="mt-16 border-t border-border pt-8 sm:flex sm:items-center sm:justify-between lg:mt-24"
-    >
-      <ul className="flex flex-wrap justify-center gap-4 text-xs lg:justify-end">
-        {menu.map((item,index) =>(
-           <Link to={item.path} key={item.id}>
-
-        <li
-          className="text-muted-foreground text-xl transition hover:opacity-75 dark:text-muted-foreground">
-            {item.name}
-         
-        </li>
-           </Link>
-        
-        ))}
-
-        
-      </ul>
-
-      <ul className="mt-8 flex justify-center gap-6 sm:mt-0 lg:justify-end">
-        <li>
-          <a
-            href="https://github.com/Rushikesh-Bolusani"
-            rel="noreferrer"
-            target="_blank"
-            className="text-muted-foreground transition hover:opacity-75"
-          >
-            <span className="sr-only">GitHub</span>
-
-            <svg className="size-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fillRule="evenodd"
-                d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
-                clipRule="evenodd"
-              />
-            </svg>
+const Footer = () => (
+  <footer className="border-t bg-muted/30">
+    <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-4">
+      <div className="md:col-span-2 space-y-3">
+        <Logo />
+        <p className="max-w-sm text-sm text-muted-foreground">
+          Turn any topic into a structured course with chapters, videos and quizzes, written by AI and edited by you.
+        </p>
+        <div className="flex gap-3 text-xl text-muted-foreground">
+          <a href="https://github.com/Rushikesh-Bolusani" target="_blank" rel="noreferrer" aria-label="GitHub" className="hover:text-foreground">
+            <RxGithubLogo />
           </a>
-        </li>
-
-        <li>
-          <a
-            href="https://www.linkedin.com/in/rushikesh-bolusani-2527992b0"
-            rel="noreferrer"
-            target="_blank"
-            className="text-muted-foreground text-2xl transition hover:opacity-75"
-          >
-            <span className="sr-only">LinkedIn</span>
+          <a href="https://www.linkedin.com/in/rushikesh-bolusani-2527992b0" target="_blank" rel="noreferrer" aria-label="LinkedIn" className="hover:text-foreground">
             <FaLinkedin />
           </a>
-        </li>
-      </ul>
+        </div>
+      </div>
+      {columns.map((c) => (
+        <div key={c.title}>
+          <h3 className="text-sm font-semibold">{c.title}</h3>
+          <ul className="mt-3 space-y-2 text-sm">
+            {c.links.map(([label, to]) => (
+              <li key={to}>
+                <Link to={to} className="text-muted-foreground hover:text-foreground">{label}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </div>
-  </div>
-</footer>
+    <div className="border-t py-6 text-center text-xs text-muted-foreground">
+      © {new Date().getFullYear()} UpSkillr. Built with PostgreSQL, Express, React and Node.
+    </div>
+  </footer>
+);
 
-  )
-}
-
-export default Footer
+export default Footer;
