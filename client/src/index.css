@@ -100,3 +100,8 @@
 @media print {
   .no-print { display: none !important; }
 }
+
+/* Respect "reduce motion": show entrance-animated content at once. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up { animation: none; }
+}
