@@ -3,7 +3,7 @@ import Explore from "./Explore";
 
 const ExplorePublic = () => (
   <>
-    <PageTitle title="Explore Courses | AI Course Generator" />
+    <PageTitle title="Explore courses | UpSkillr" />
     <Explore />
   </>
 );

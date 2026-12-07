@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { HiOutlineClock } from "react-icons/hi2";
 import toast from "react-hot-toast";
 import { Link } from "react-router-dom";
 import {
@@ -24,19 +25,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useApi } from "@/lib/api";
 import CategoryList from "@/shared/CategoryList";
 
-// Chapters this browser has marked done in the course reader (see CourseStart).
-const doneCount = (courseId) => {
-  try {
-    return JSON.parse(localStorage.getItem(`progress:${courseId}`))?.length ?? 0;
-  } catch {
-    return 0;
-  }
-};
-
 const action =
   "flex items-center gap-1.5 rounded-full bg-background/95 px-3 py-1.5 text-sm font-medium text-foreground shadow hover:bg-background";
 
-const CourseCard = ({ course, refreshData, displayUser = false }) => {
+const CourseCard = ({ course, refreshData, displayUser = false, done = 0 }) => {
   const api = useApi();
   const [moving, setMoving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -44,7 +36,6 @@ const CourseCard = ({ course, refreshData, displayUser = false }) => {
   const owner = Boolean(course?.isOwner) && !displayUser;
   const name = course?.courseOutput?.course?.name;
   const total = course?.courseOutput?.course?.noOfChapters ?? 0;
-  const done = doneCount(course?.courseId);
 
   const handleOnDelete = async () => {
     try {
@@ -68,22 +59,27 @@ const CourseCard = ({ course, refreshData, displayUser = false }) => {
     }
   };
 
+  const percent = total ? Math.round((done / total) * 100) : 0;
   return (
-    <div className="shadow-sm rounded-md border hover:border-primary">
+    <article className="group/card flex flex-col overflow-hidden rounded-2xl border bg-card transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5">
       <div className="group relative">
         <Link to={"/course/" + course?.courseId} tabIndex={-1}>
           <img
-            src={course?.courseBanner}
-            alt={name || "Course banner"}
-            width={300}
-            height={200}
-            className="w-full h-[200px] rounded-md object-cover"
+            src={course?.courseBanner || "/course-cover.svg"}
+            alt=""
+            width={400}
+            height={225}
+            loading="lazy"
+            className="aspect-video w-full object-cover bg-muted"
           />
         </Link>
+        <span className="absolute left-3 top-3 rounded-full bg-background/90 px-2.5 py-1 text-xs font-medium capitalize shadow-sm backdrop-blur">
+          {course?.category}
+        </span>
         {/* Actions appear on hover or keyboard focus; on touch screens (no hover) they are always shown. */}
-        <div className="absolute inset-0 flex flex-wrap content-end items-end gap-2 rounded-md bg-gradient-to-t from-black/70 via-black/20 to-transparent p-3 transition-opacity [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:hover)]:pointer-events-none group-hover:pointer-events-auto focus-within:pointer-events-auto">
+        <div className="absolute inset-0 flex flex-wrap content-end items-end gap-2 bg-gradient-to-t from-black/70 via-black/20 to-transparent p-3 transition-opacity [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:hover)]:pointer-events-none group-hover:pointer-events-auto focus-within:pointer-events-auto">
           <Link to={`/course/${course?.courseId}/start`} className={`${action} bg-primary text-white hover:bg-primary/90`}>
-            <HiOutlinePlay /> {done > 0 ? `Continue · ${done}/${total}` : "Start"}
+            <HiOutlinePlay /> {done > 0 ? (done >= total ? "Review" : `Continue · ${done}/${total}`) : "Start"}
           </Link>
           {owner && (
             <>
@@ -106,32 +102,30 @@ const CourseCard = ({ course, refreshData, displayUser = false }) => {
           )}
         </div>
       </div>
-      <div className="p-2">
-        <h2 className="font-medium text-lg flex items-center justify-between gap-2">
-          <Link to={"/course/" + course?.courseId} className="hover:underline">{name}</Link>
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="line-clamp-2 font-semibold leading-snug">
+            <Link to={"/course/" + course?.courseId} className="hover:text-primary">{name}</Link>
+          </h3>
           <ShareButton courseId={course?.courseId} />
-        </h2>
-
-        <p className="text-sm text-muted-foreground my-1">{course?.category}</p>
-        <div className="flex items-center justify-between">
-          <h2 className="flex gap-2 items-center p-1 bg-primary/10 text-primary text-sm rounded-sm">
-            <HiOutlineBookOpen /> {total}
-            -Chapters
-          </h2>
-          <h2 className="text-sm bg-primary/10 text-primary p-1 rounded-sm ">
-            {course?.level}
-          </h2>
         </div>
-        {displayUser && course?.userProfileImage && (
-          <div className="flex items-center gap-2 mt-2">
-            <img
-              src={course?.userProfileImage}
-              alt=""
-              width={30}
-              height={30}
-              className="rounded-full"
-            />
-            <h2>{course?.userName}</h2>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1"><HiOutlineBookOpen /> {total} chapters</span>
+          <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1"><HiOutlineClock /> {course?.courseOutput?.course?.duration}</span>
+          <span className="rounded-md bg-primary/10 px-2 py-1 font-medium text-primary">{course?.level}</span>
+        </div>
+        {done > 0 && (
+          <div className="mt-auto">
+            <div className="flex justify-between text-xs text-muted-foreground"><span>{done >= total ? "Completed" : "In progress"}</span><span className="tabular-nums">{percent}%</span></div>
+            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+              <div className={`h-full rounded-full ${done >= total ? "bg-emerald-500" : "bg-primary"}`} style={{ width: `${percent}%` }} />
+            </div>
+          </div>
+        )}
+        {displayUser && course?.userName && (
+          <div className="mt-auto flex items-center gap-2 border-t pt-3 text-sm">
+            {course?.userProfileImage && <img src={course.userProfileImage} alt="" width={24} height={24} className="size-6 rounded-full" />}
+            <span className="truncate text-muted-foreground">{course?.userName}</span>
           </div>
         )}
       </div>
@@ -175,7 +169,7 @@ const CourseCard = ({ course, refreshData, displayUser = false }) => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </article>
   );
 };
 

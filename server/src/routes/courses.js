@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
-import { and, count, countDistinct, desc, eq, ne, sql } from "drizzle-orm";
-import { Chapters, CourseList } from "../db/schema.js";
+import { and, count, countDistinct, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { Chapters, CourseList, Progress } from "../db/schema.js";
 import { HttpError } from "../errors.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 
@@ -16,6 +16,18 @@ const categoryName = (value) => {
   if (!match) throw new HttpError(400, "Invalid category");
   return match;
 };
+
+// A quiz the model returned, kept only if every question is usable: 4 options and a valid answer.
+const cleanQuiz = (quiz) =>
+  (Array.isArray(quiz) ? quiz : [])
+    .filter((q) =>
+      typeof q?.question === "string" && Array.isArray(q.options) && q.options.length === 4 &&
+      q.options.every((o) => typeof o === "string") && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < 4)
+    .slice(0, 5)
+    .map(({ question, options, answer, explanation }) => ({ question, options, answer, explanation: String(explanation ?? "") }));
+
+// Escapes LIKE wildcards so a search for "100%" matches the text, not everything.
+const likePattern = (text) => `%${text.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
 
 const wrap = (fn) => (req, res, next) => fn(req, res).catch(next);
 
@@ -100,6 +112,10 @@ export const courseRoutes = ({ db, ai, youtube, guards, chaptersPerHour = 60 }) 
   router.get("/", optionalUser, wrap(async (req, res) => {
     const filters = [eq(CourseList.publish, true)];
     if (req.query.category) filters.push(eq(categoryOf, text(req.query.category, "category", 50).toLowerCase()));
+    if (req.query.q) {
+      const pattern = likePattern(text(req.query.q, "search", 100));
+      filters.push(or(sql`(${CourseList.courseOutput}->'course'->>'name') ilike ${pattern}`, sql`${CourseList.name} ilike ${pattern}`));
+    }
     const query = db.select().from(CourseList).where(and(...filters));
     res.json(await paginate(query, pageOf(req), req.user));
   }));
@@ -121,6 +137,32 @@ export const courseRoutes = ({ db, ai, youtube, guards, chaptersPerHour = 60 }) 
       ...(await paginate(query, pageOf(req), req.user)),
       total: await countCourses(db, req.user.email),
     });
+  }));
+
+  // The courses this user is reading, with the chapters they finished. Only courses they can still open.
+  router.get("/progress", requireUser, wrap(async (req, res) => {
+    const rows = await db
+      .select({ courseId: Progress.courseId, chapter: Progress.chapterIndex, at: Progress.completedAt })
+      .from(Progress)
+      .where(eq(Progress.userEmail, req.user.email))
+      .orderBy(desc(Progress.completedAt));
+    const byCourse = new Map();
+    for (const r of rows) {
+      const entry = byCourse.get(r.courseId) ?? { done: [], lastAt: r.at };
+      entry.done.push(r.chapter);
+      byCourse.set(r.courseId, entry);
+    }
+    if (!byCourse.size) return res.json([]);
+    const courses = await db
+      .select()
+      .from(CourseList)
+      .where(and(inArray(CourseList.courseId, [...byCourse.keys()]), or(eq(CourseList.publish, true), eq(CourseList.createdBy, req.user.email))));
+    // Most recently read first.
+    res.json(
+      courses
+        .map((c) => ({ ...byCourse.get(c.courseId), course: present(c, req.user) }))
+        .sort((a, b) => b.lastAt - a.lastAt)
+    );
   }));
 
   router.post("/", requireUser, wrap(async (req, res) => {
@@ -218,6 +260,43 @@ export const courseRoutes = ({ db, ai, youtube, guards, chaptersPerHour = 60 }) 
     res.json(chapter);
   }));
 
+  // Marks a chapter done (PUT) or not done (DELETE) for the signed-in reader.
+  const chapterIndex = (course, value) => {
+    const index = /^\d+$/.test(value) ? Number(value) : -1;
+    if (!course.courseOutput.course.chapters[index]) throw new HttpError(404, "Chapter not found");
+    return index;
+  };
+  router.put("/:courseId/progress/:index", requireUser, wrap(async (req, res) => {
+    const course = await findVisible(req);
+    const chapter = chapterIndex(course, req.params.index);
+    await db.insert(Progress).values({ userEmail: req.user.email, courseId: course.courseId, chapterIndex: chapter }).onConflictDoNothing();
+    res.status(204).end();
+  }));
+  router.delete("/:courseId/progress/:index", requireUser, wrap(async (req, res) => {
+    const course = await findVisible(req);
+    const chapter = chapterIndex(course, req.params.index);
+    await db.delete(Progress).where(and(eq(Progress.userEmail, req.user.email), eq(Progress.courseId, course.courseId), eq(Progress.chapterIndex, chapter)));
+    res.status(204).end();
+  }));
+
+  // Practice questions for a chapter: written once from the chapter text, then saved for every reader.
+  router.post("/:courseId/chapters/:index/quiz", requireUser, chapterLimit, wrap(async (req, res) => {
+    const course = await findVisible(req);
+    const [chapter] = await db
+      .select()
+      .from(Chapters)
+      .where(and(eq(Chapters.courseId, course.courseId), eq(Chapters.chapterId, req.params.index)));
+    if (!chapter) throw new HttpError(404, "Chapter not found");
+    if (!chapter.quiz) {
+      const name = course.courseOutput.course.chapters[Number(chapter.chapterId)]?.name ?? "";
+      const quiz = cleanQuiz(await ai.chapterQuiz(course.courseOutput.course.name, name, chapter.content ?? []));
+      if (!quiz.length) throw new HttpError(502, "AI generation failed, please try again");
+      chapter.quiz = quiz;
+      await db.update(Chapters).set({ quiz }).where(eq(Chapters.id, chapter.id));
+    }
+    res.json(chapter.quiz);
+  }));
+
   // One chapter per request, so a 30-chapter course never sits in one long all-or-nothing call
   // and a failure only costs that chapter. The client publishes once every chapter is written.
   router.post("/:courseId/content/:index", requireUser, chapterLimit, wrap(async (req, res) => {
@@ -251,8 +330,10 @@ export const courseRoutes = ({ db, ai, youtube, guards, chaptersPerHour = 60 }) 
 
   router.delete("/:courseId", requireUser, wrap(async (req, res) => {
     const course = await findOwned(req);
-    await db.delete(Chapters).where(eq(Chapters.courseId, course.courseId));
+    // The course first: if a later step fails, nothing visible is left half-deleted.
     await db.delete(CourseList).where(eq(CourseList.id, course.id));
+    await db.delete(Chapters).where(eq(Chapters.courseId, course.courseId));
+    await db.delete(Progress).where(eq(Progress.courseId, course.courseId));
     res.status(204).end();
   }));
 

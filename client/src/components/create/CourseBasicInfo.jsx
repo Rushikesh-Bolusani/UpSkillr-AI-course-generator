@@ -1,91 +1,64 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "react-hot-toast";
+import { HiOutlineCamera, HiOutlinePlay } from "react-icons/hi2";
 import { Button } from "@/components/ui/button";
-import React, { useEffect, useState } from "react";
-import { HiOutlinePuzzlePiece } from "react-icons/hi2";
-import EditCourseBasicInfo from "./EditCourseBasicInfo";
-import { uploadBanner } from "@/lib/firebase";
 import { useApi } from "@/lib/api";
-import {toast} from 'react-hot-toast';
+import { uploadBanner } from "@/lib/firebase";
+import EditCourseBasicInfo from "./EditCourseBasicInfo";
 
-const CourseBasicInfo = ({ course, onSaved, edit=true, start=!edit }) => {
+// `cta` replaces the default Start button (e.g. "Continue · 3/10").
+const CourseBasicInfo = ({ course, onSaved, edit = true, start = !edit, cta }) => {
   const api = useApi();
-  const [selectedFile, setSelectedFile] = useState();
-  useEffect(()=>{
-       if(course){
-        setSelectedFile(course?.courseBanner)
-       }
-  },[course])
+  const [banner, setBanner] = useState();
+  useEffect(() => { if (course) setBanner(course.courseBanner); }, [course]);
+
   const onFileSelected = async (event) => {
     const file = event.target.files[0];
-    if (!file) {
-      // alert("No file selected.");
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/jpg"].includes(file.type)) {
+      toast.error("Please upload an image file (jpg, jpeg, png).");
       return;
     }
-    // console.log(file);
-    const allowedTypes = ["image/jpeg", "image/png", "image/jpg"];
-    if (!allowedTypes.includes(file.type)) {
-      // alert("Please upload an image file (jpg, jpeg, png).");
-      toast.error('Please upload an image file (jpg, jpeg, png).');
-      return;
-    }
-    setSelectedFile(URL.createObjectURL(file));
+    setBanner(URL.createObjectURL(file));
     try {
       const courseBanner = await uploadBanner(file);
       onSaved(await api.patch(`/courses/${course.courseId}`, { courseBanner }));
+      toast.success("Cover updated");
     } catch (e) {
       console.error(e);
-      setSelectedFile(course.courseBanner);
+      setBanner(course.courseBanner);
       toast.error(e.message?.startsWith("Please") ? e.message : "Could not upload the image");
     }
   };
 
+  const info = course?.courseOutput?.course;
   return (
-    <div className="p-10 border rounded-xl shadow-sm mt-5">
-      <div className="grid grid-cols-1 md:grid-cols-2  gap-8">
-        <div>
-          <h2 className="font-bold text-3xl">
-            {course?.courseOutput?.course?.name}{" "}
-            <span>
-              {" "}
-          {edit &&<EditCourseBasicInfo
-                course={course}
-                onSaved={onSaved}
-              />}
-            </span>{" "}
-          </h2>
-          <p className="text-sm text-muted-foreground mt-3">
-            {course?.courseOutput?.course?.description}
-          </p>
-          <h2 className="font-medium mt-2 flex gap-2 items-center text-primary">
-            {" "}
-            <HiOutlinePuzzlePiece /> {course?.category}
-          </h2>
-         {start &&<Link to={'/course/'+course?.courseId+'/start'}>
-          <Button className="w-full mt-5 cursor-pointer">Start</Button>
-          </Link>}
+    <section className="overflow-hidden rounded-2xl border bg-card">
+      <div className="grid gap-0 md:grid-cols-[1.2fr_1fr]">
+        <div className="flex flex-col justify-center gap-4 p-6 sm:p-8 bg-glow">
+          <span className="w-fit rounded-full bg-primary/10 px-3 py-1 text-xs font-medium capitalize text-primary">{course?.category}</span>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            {info?.name} {edit && <EditCourseBasicInfo course={course} onSaved={onSaved} />}
+          </h1>
+          <p className="text-muted-foreground">{info?.description}</p>
+          {(start || cta) && (
+            <Button asChild size="lg" variant="startButton" className="w-fit">
+              <Link to={`/course/${course?.courseId}/start`}><HiOutlinePlay /> {cta ?? "Start course"}</Link>
+            </Button>
+          )}
         </div>
-        <div>
-          <label htmlFor="upload-image">
-            <img
-              src={selectedFile ? selectedFile : "/course-cover.svg"}
-              alt="Course banner"
-              width={600}
-              height={300}
-              className="w-full rounded-xl h-[250px] object-cover cursor-pointer"
-            />
-         </label>
-         {edit &&
-          <input
-            hidden
-            type="file"
-            id="upload-image"
-            className="opacity-0"
-            onChange={onFileSelected}
-          />
-          }
-        </div>
+        <label htmlFor={edit ? "upload-image" : undefined} className={`group relative block ${edit ? "cursor-pointer" : ""}`}>
+          <img src={banner || "/course-cover.svg"} alt="Course cover" width={600} height={340} className="h-full min-h-56 w-full object-cover bg-muted" />
+          {edit && (
+            <span className="absolute inset-0 grid place-items-center bg-black/0 text-white opacity-0 transition group-hover:bg-black/40 group-hover:opacity-100">
+              <span className="flex items-center gap-2 rounded-full bg-black/60 px-4 py-2 text-sm"><HiOutlineCamera /> Change cover</span>
+            </span>
+          )}
+        </label>
+        {edit && <input hidden type="file" accept="image/png,image/jpeg" id="upload-image" onChange={onFileSelected} />}
       </div>
-    </div>
+    </section>
   );
 };
 

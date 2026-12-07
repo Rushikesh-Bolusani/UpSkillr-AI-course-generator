@@ -63,14 +63,23 @@ const CourseLayout = () => {
   if (!course.isOwner) return <Navigate to={`/course/${course.courseId}`} replace />;
   return (
     <div className="max-w-5xl mx-auto">
-      <h2 className="font-bold text-center text-2xl">Course Layout</h2>
+      <div className="mb-6">
+        <p className="text-sm font-medium text-primary">Step 2 of 2 · Review the outline</p>
+        <h1 className="text-3xl font-bold tracking-tight">Make it yours, then generate</h1>
+        <p className="mt-1 text-muted-foreground">Edit the title, description, cover or any chapter. Content is written only when you click Generate.</p>
+      </div>
       <Loading loading={loading} progress={progress} />
       <CourseBasicInfo course={course} onSaved={onSaved} />
       <CourseDetail course={course} />
       <ChapterList course={course} onSaved={onSaved} />
-      <Button disabled={loading} onClick={generateContent} className="my-10">
-        {partial ? `Continue generating (${progress.done}/${progress.total})` : "Generate Course Content"}
-      </Button>
+      <div className="sticky bottom-4 mt-8 flex items-center justify-between gap-4 rounded-2xl border bg-background/90 p-4 shadow-lg backdrop-blur">
+        <p className="text-sm text-muted-foreground">
+          {course.courseOutput.course.chapters.length} chapters · takes about {Math.max(1, Math.ceil(course.courseOutput.course.chapters.length / 4))} min
+        </p>
+        <Button size="lg" variant="startButton" disabled={loading} onClick={generateContent}>
+          {partial ? `Continue generating (${progress.done}/${progress.total})` : "Generate course content"}
+        </Button>
+      </div>
     </div>
   );
 };

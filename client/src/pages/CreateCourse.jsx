@@ -1,84 +1,47 @@
+import { useContext, useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import { Link, useNavigate } from "react-router-dom";
+import { HiArrowLeft, HiArrowRight, HiCheck, HiOutlineSparkles } from "react-icons/hi2";
+import Loading from "@/components/create/Loading";
+import SelectCategory from "@/components/create/SelectCategory";
+import SelectOption from "@/components/create/SelectOption";
+import TopicDescription from "@/components/create/TopicDescription";
+import PageTitle from "@/components/PageTitle";
+import { Button } from "@/components/ui/button";
+import { UserInputContext } from "@/context/UserInputContext";
 import { useApi } from "@/lib/api";
 import { useAccount } from "@/lib/useAccount";
-import { useNavigate } from "react-router-dom";
-import React, { useContext, useState } from "react";
-import { HiMiniSquares2X2 } from "react-icons/hi2";
-import { HiLightBulb } from "react-icons/hi";
-import { HiClipboardDocumentCheck } from "react-icons/hi2";
-import { Button } from "@/components/ui/button";
-import SelectCategory from "@/components/create/SelectCategory";
-import TopicDescription from "@/components/create/TopicDescription";
-import SelectOption from "@/components/create/SelectOption";
-import { UserInputContext } from "@/context/UserInputContext";
-import Loading from "@/components/create/Loading";
+import CategoryList from "@/shared/CategoryList";
+
+const steps = ["Category", "Topic", "Options"];
 
 const CreateCourse = () => {
-  const StepperOptions = [
-    {
-      id: 1,
-      name: "Category",
-      icon: <HiMiniSquares2X2 />,
-    },
-    {
-      id: 2,
-      name: "Topics & Desc",
-      icon: <HiLightBulb />,
-    },
-    {
-      id: 3,
-      name: "Options",
-      icon: <HiClipboardDocumentCheck />,
-    },
-  ];
-
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
-  const { userCourseInput, setUserCourseInput } = useContext(UserInputContext);
-  const { isAdmin } = useAccount();
+  const { userCourseInput: input, setUserCourseInput } = useContext(UserInputContext);
+  const { account, isAdmin } = useAccount();
   const api = useApi();
   const navigate = useNavigate();
+  const maxChapters = isAdmin ? 30 : 10;
+  const atLimit = account && !isAdmin && account.courseCount >= account.courseLimit;
 
-  // Used to check next Button Enable or Disable status
-  const checkStaus = () => {
-    if (userCourseInput?.length == 0) {
-      return true;
-    }
-    if (
-      activeIndex == 0 &&
-      (userCourseInput?.category?.length == 0 ||
-        userCourseInput?.category == undefined)
-    ) {
-      return true;
-    }
-    if (
-      activeIndex == 1 &&
-      (userCourseInput?.topic?.length == 0 ||
-        userCourseInput?.topic == undefined)
-    ) {
-      return true;
-    }
-    if (
-      activeIndex == 2 &&
-      (userCourseInput?.level == undefined ||
-        userCourseInput?.duration == undefined ||
-        userCourseInput?.displayVideo == undefined ||
-        userCourseInput?.noOfChapter == undefined)
-    ) {
-      return true;
-    }
-    return false;
-  };
+  // Sensible defaults so the last step is one click for most people.
+  useEffect(() => {
+    setUserCourseInput((prev) => ({ level: "Beginner", duration: "1 Hour", displayVideo: "Yes", noOfChapter: "5", ...prev }));
+  }, [setUserCourseInput]);
 
-  const generateCourseLayout = async () => {
-    const chapters = Number(userCourseInput?.noOfChapter);
-    if (!isAdmin && chapters > 10) {
-      toast.error("You cannot select more than 10 chapters.");
-      return;
-    }
+  const chapters = Number(input?.noOfChapter);
+  const ready = [
+    Boolean(input?.category),
+    Boolean(input?.topic?.trim()),
+    Boolean(input?.level && input?.duration && input?.displayVideo) && Number.isInteger(chapters) && chapters >= 1 && chapters <= maxChapters,
+  ];
+
+  const generate = async () => {
     setLoading(true);
     try {
-      const course = await api.post("/courses", userCourseInput);
+      const course = await api.post("/courses", input);
+      setUserCourseInput({});
       navigate("/create-course/" + course.courseId, { replace: true });
     } catch (e) {
       toast.error(e.message);
@@ -86,72 +49,57 @@ const CreateCourse = () => {
       setLoading(false);
     }
   };
-  return (
-    <div>
-      {/* steper */}
-      <div className="flex flex-col justify-center items-center mt-10">
-        <h2 className="text-4xl text-primary font-medium">Create Course</h2>
-        <div className="flex  mt-10">
-          {StepperOptions.map((item, index) => (
-            <div key={item.id} className="flex items-center">
-              <div className="flex flex-col items-center w-[50px] md:w-[100px]">
-                <div
-                  className={`bg-gray-300 p-3 rounded-full text-white ${
-                    activeIndex >= index && "bg-purple-500"
-                  }`}
-                >
-                  {item.icon}
-                </div>
-                <h2 className="hidden md:block md:text-sm">{item.name}</h2>
-              </div>
-              {index != StepperOptions.length - 1 && (
-                <div
-                  className={`h-1 w-[50px] md:w-[100px] rounded-full bg-gray-300 lg:w-[170px] ${
-                    activeIndex - 1 >= index && "bg-purple-500"
-                  } `}
-                ></div>
-              )}
-            </div>
-          ))}
+
+  if (atLimit)
+    return (
+      <div className="mx-auto max-w-lg rounded-2xl border p-8 text-center">
+        <h1 className="text-2xl font-bold">You've used your free courses</h1>
+        <p className="mt-2 text-muted-foreground">Delete a course you no longer need, or see the Upgrade page for more.</p>
+        <div className="mt-6 flex justify-center gap-3">
+          <Button asChild variant="outline"><Link to="/dashboard">Back to dashboard</Link></Button>
+          <Button asChild variant="startButton"><Link to="/dashboard/upgrade">Upgrade</Link></Button>
         </div>
       </div>
+    );
 
-      <div className="max-w-5xl mx-auto mt-10">
-        {/* components */}
-        {activeIndex == 0 ? (
-          <SelectCategory />
-        ) : activeIndex == 1 ? (
-          <TopicDescription />
-        ) : (
-          <SelectOption />
+  return (
+    <div className="mx-auto max-w-4xl">
+      <PageTitle title="Create a course | UpSkillr" />
+      <p className="text-sm font-medium text-primary">Step 1 of 2 · Describe your course</p>
+      <h1 className="text-3xl font-bold tracking-tight">Create a course</h1>
+
+      <ol className="mt-8 flex items-center gap-2" aria-label="Progress">
+        {steps.map((name, i) => (
+          <li key={name} className="flex flex-1 items-center gap-2">
+            <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold transition ${i < step ? "bg-primary text-white" : i === step ? "bg-primary/15 text-primary ring-2 ring-primary" : "bg-muted text-muted-foreground"}`}>
+              {i < step ? <HiCheck /> : i + 1}
+            </span>
+            <span className={`hidden text-sm sm:block ${i === step ? "font-medium" : "text-muted-foreground"}`}>{name}</span>
+            {i < steps.length - 1 && <span className={`h-0.5 flex-1 rounded-full ${i < step ? "bg-primary" : "bg-muted"}`} />}
+          </li>
+        ))}
+      </ol>
+
+      <div className="mt-8 rounded-2xl border bg-card p-6 sm:p-8">
+        {step === 0 ? <SelectCategory /> : step === 1 ? <TopicDescription /> : <SelectOption maxChapters={maxChapters} />}
+        {step === 2 && ready[2] && (
+          <div className="mx-auto mt-8 max-w-3xl rounded-xl bg-muted/60 p-4 text-sm">
+            <HiOutlineSparkles className="mr-1 inline text-primary" />
+            A {input.level.toLowerCase()} {CategoryList.find((c) => c.name === input.category)?.label.toLowerCase()} course on{" "}
+            <strong>{input.topic}</strong>, {chapters} chapters, {input.duration.toLowerCase()}, {input.displayVideo === "Yes" ? "with" : "without"} videos.
+          </div>
         )}
+      </div>
 
-        {/* next previous button  */}
-        <div className="flex justify-between mt-10">
-          <Button
-            disabled={activeIndex == 0}
-            onClick={() => setActiveIndex(activeIndex - 1)}
-            variant="outline"
-          >
-            Previous
+      <div className="mt-6 flex justify-between">
+        <Button variant="outline" disabled={step === 0} onClick={() => setStep(step - 1)}><HiArrowLeft /> Back</Button>
+        {step < 2 ? (
+          <Button disabled={!ready[step]} onClick={() => setStep(step + 1)}>Next <HiArrowRight /></Button>
+        ) : (
+          <Button variant="startButton" disabled={!ready.every(Boolean) || loading} onClick={generate}>
+            <HiOutlineSparkles /> Generate outline
           </Button>
-          {activeIndex < 2 && (
-            <Button
-              disabled={checkStaus()}
-              onClick={() => setActiveIndex(activeIndex + 1)}
-            >
-              Next
-            </Button>
-          )}
-          {activeIndex == 2 && (
-            <Button
-              disabled={checkStaus()}
-              onClick={() => generateCourseLayout()}
-            >
-              Generate Course Layout
-            </Button>
-          )}
-        </div>
+        )}
       </div>
       <Loading loading={loading} />
     </div>

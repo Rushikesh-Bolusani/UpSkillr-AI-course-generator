@@ -1,36 +1,20 @@
 import { useEffect, useState } from "react";
-import { HiArrowLeft, HiCheck } from "react-icons/hi2";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { HiArrowLeft, HiArrowRight, HiBars3, HiCheck, HiOutlineTrophy, HiXMark } from "react-icons/hi2";
+import ChapterContent from "@/components/course/ChapterContent";
+import ChapterListCard from "@/components/course/ChapterListCard";
+import ChapterQuiz from "@/components/course/ChapterQuiz";
+import PageTitle from "@/components/PageTitle";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Cross1Icon, HamburgerMenuIcon } from "@radix-ui/react-icons";
-import ChapterContent from "@/components/course/ChapterContent";
-import ChapterListCard from "@/components/course/ChapterListCard";
+import { useCourseProgress } from "@/lib/progress";
 import { useCourse } from "@/lib/useCourse";
-
-// Which chapters this reader has finished, kept in the browser so it also works on shared links.
-const useDoneChapters = (courseId) => {
-  const key = `progress:${courseId}`;
-  const [list, setList] = useState([]);
-  useEffect(() => {
-    if (!courseId) return;
-    try { setList(JSON.parse(localStorage.getItem(key)) ?? []); } catch { setList([]); }
-  }, [courseId, key]);
-  const set = new Set(list);
-  return {
-    has: (i) => set.has(i),
-    toggle: (i) => {
-      const next = set.has(i) ? list.filter((x) => x !== i) : [...list, i];
-      setList(next);
-      localStorage.setItem(key, JSON.stringify(next));
-    },
-  };
-};
 
 const CourseStart = () => {
   const { api, course, error } = useCourse();
-  const [selected, setSelected] = useState(0);
+  const [params] = useSearchParams();
+  const [selected, setSelected] = useState(null);
   const [content, setContent] = useState();
   const [contentError, setContentError] = useState("");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -39,25 +23,27 @@ const CourseStart = () => {
   const canGoBack = useLocation().key !== "default";
   const courseId = course?.courseId;
   const chapters = course?.courseOutput?.course?.chapters ?? [];
-  const done = useDoneChapters(courseId);
-  const finished = chapters.filter((_, i) => done.has(i)).length;
+  const progress = useCourseProgress(courseId);
+  const isDone = (i) => progress.done.includes(i);
+  const finished = chapters.filter((_, i) => isDone(i)).length;
   const percent = chapters.length ? Math.round((finished / chapters.length) * 100) : 0;
+  const complete = chapters.length > 0 && finished === chapters.length;
 
-  // "Continue" lands on the first chapter not yet marked done.
+  // Open the chapter from ?chapter=, else the first one not yet finished.
   const chapterCount = chapters.length;
   useEffect(() => {
-    if (!courseId || !chapterCount) return;
-    let list = [];
-    try { list = JSON.parse(localStorage.getItem(`progress:${courseId}`)) ?? []; } catch { /* no progress yet */ }
-    const first = Array.from({ length: chapterCount }, (_, i) => i).find((i) => !list.includes(i));
-    setSelected(first ?? 0);
-  }, [courseId, chapterCount]);
+    if (!chapterCount || !progress.loaded || selected !== null) return;
+    const asked = Number(params.get("chapter"));
+    const first = Array.from({ length: chapterCount }, (_, i) => i).find((i) => !progress.done.includes(i));
+    setSelected(Number.isInteger(asked) && asked >= 0 && asked < chapterCount && params.has("chapter") ? asked : first ?? 0);
+  }, [chapterCount, progress.loaded, progress.done, params, selected]);
 
   useEffect(() => {
-    if (!courseId) return;
+    if (!courseId || selected === null) return;
     let stale = false;
     setContent();
     setContentError("");
+    window.scrollTo({ top: 0 });
     api.get(`/courses/${courseId}/chapters/${selected}`).then(
       (data) => !stale && setContent(data),
       (e) => !stale && setContentError(e.message)
@@ -65,67 +51,114 @@ const CourseStart = () => {
     return () => { stale = true; };
   }, [api, courseId, selected]);
 
+  const go = (i) => { if (i >= 0 && i < chapters.length) { setSelected(i); setIsSidebarOpen(false); } };
+
+  // ← and → move between chapters, unless the reader is typing somewhere.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.target.closest?.("input, textarea, [contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "ArrowRight") go(selected + 1);
+      if (e.key === "ArrowLeft") go(selected - 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const markDone = () => {
+    const wasDone = isDone(selected);
+    progress.toggle(selected);
+    if (!wasDone && selected < chapters.length - 1) go(selected + 1);
+  };
+
   if (error) return <p className="p-10">{error}</p>;
   return (
-    <div>
-      <div className="md:hidden p-4">
-        <button
-          className="bg-primary text-white p-2 rounded-md"
-          aria-label="Toggle chapters"
-          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-        >
-          {isSidebarOpen ? <Cross1Icon className="w-6 h-6" /> : <HamburgerMenuIcon className="w-6 h-6" />}
-        </button>
-      </div>
-      <div
-        className={`fixed top-0 w-64 h-screen flex flex-col bg-background border-r shadow-sm z-20 transform transition-transform md:translate-x-0 ${
-          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+    <div className="min-h-screen">
+      <PageTitle title={`${course?.courseOutput?.course?.name ?? "Course"} | UpSkillr`} />
+      <aside
+        className={`fixed inset-y-0 left-0 z-30 flex w-72 flex-col border-r bg-background transition-transform md:translate-x-0 ${
+          isSidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         }`}
       >
-        <Button variant="ghost" className="justify-start m-2" onClick={() => (canGoBack ? navigate(-1) : navigate(`/course/${courseId}`))}>
-          <HiArrowLeft /> Back
-        </Button>
-        <h2 className="font-medium text-lg bg-primary p-3 text-white">{course?.courseOutput?.course?.name}</h2>
-        <div className="p-3 border-b">
-          <div className="flex justify-between text-xs text-muted-foreground mb-1.5">
-            <span>{finished} of {chapters.length} chapters done</span>
-            <span>{percent}%</span>
-          </div>
-          <Progress value={percent} aria-label="Course progress" />
+        <div className="flex items-center justify-between gap-2 border-b p-3">
+          <Button variant="ghost" size="sm" onClick={() => (canGoBack ? navigate(-1) : navigate(`/course/${courseId}`))}>
+            <HiArrowLeft /> Back
+          </Button>
+          <button type="button" className="rounded-lg p-2 text-xl hover:bg-accent md:hidden" aria-label="Close chapters" onClick={() => setIsSidebarOpen(false)}>
+            <HiXMark />
+          </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {chapters.map((chapter, index) => (
-            <div
-              key={index}
-              className={`cursor-pointer hover:bg-primary/10 ${selected === index ? "bg-primary/20" : ""}`}
-              onClick={() => { setSelected(index); setIsSidebarOpen(false); }}
-            >
-              <ChapterListCard chapter={chapter} index={index} done={done.has(index)} />
+        <div className="space-y-3 border-b p-4">
+          <Link to={`/course/${courseId}`} className="line-clamp-2 font-semibold leading-snug hover:text-primary">{course?.courseOutput?.course?.name}</Link>
+          <div>
+            <div className="mb-1.5 flex justify-between text-xs text-muted-foreground">
+              <span>{finished} of {chapters.length} chapters done</span>
+              <span className="tabular-nums">{percent}%</span>
             </div>
-          ))}
-        </div>
-      </div>
-      <div className="md:ml-64">
-        <div className="flex justify-end px-4 pt-4 md:px-10"><ThemeToggle /></div>
-        <ChapterContent chapter={chapters[selected]} content={content} showCode={course?.category?.toLowerCase() === "programming"} />
-        {contentError && <p className="px-10">{contentError}</p>}
-        {content && (
-          <div className="flex flex-wrap gap-3 px-10 pb-10">
-            <Button
-              variant={done.has(selected) ? "outline" : "default"}
-              onClick={() => {
-                done.toggle(selected);
-                if (!done.has(selected) && selected < chapters.length - 1) setSelected(selected + 1);
-              }}
-            >
-              {done.has(selected) ? "Mark as not done" : <><HiCheck /> {selected < chapters.length - 1 ? "Mark done & next" : "Mark done"}</>}
-            </Button>
+            <Progress value={percent} aria-label="Course progress" className="h-1.5" />
           </div>
-        )}
+        </div>
+        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2" aria-label="Chapters">
+          {chapters.map((chapter, index) => (
+            <button key={index} type="button" className="block w-full text-left" aria-current={selected === index ? "page" : undefined} onClick={() => go(index)}>
+              <ChapterListCard chapter={chapter} index={index} done={isDone(index)} active={selected === index} />
+            </button>
+          ))}
+        </nav>
+      </aside>
+      {isSidebarOpen && <div className="fixed inset-0 z-20 bg-black/50 md:hidden" onClick={() => setIsSidebarOpen(false)} />}
+
+      <div className="md:pl-72">
+        <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 border-b bg-background/80 px-4 backdrop-blur-lg md:px-8">
+          <button type="button" className="rounded-lg p-2 text-xl hover:bg-accent md:hidden" aria-label="Show chapters" onClick={() => setIsSidebarOpen(true)}>
+            <HiBars3 />
+          </button>
+          <p className="hidden text-sm text-muted-foreground md:block">Tip: press the arrow keys to move between chapters</p>
+          <ThemeToggle />
+        </header>
+
+        <main className="px-4 py-8 md:px-8">
+          {selected !== null && chapters[selected] && (
+            <>
+              <ChapterContent
+                chapter={chapters[selected]}
+                content={content}
+                index={selected}
+                total={chapters.length}
+                showCode={course?.category?.toLowerCase() === "programming"}
+              />
+              {contentError && <p className="mx-auto mt-6 max-w-3xl text-destructive">{contentError}</p>}
+              {content && <ChapterQuiz api={api} courseId={courseId} index={selected} saved={content.quiz} />}
+
+              {content && (
+                <div className="mx-auto mt-8 flex max-w-3xl flex-wrap items-center justify-between gap-3 border-t pt-6">
+                  <Button variant="outline" disabled={selected === 0} onClick={() => go(selected - 1)}><HiArrowLeft /> Previous</Button>
+                  <div className="flex gap-3">
+                    <Button variant={isDone(selected) ? "outline" : "default"} onClick={markDone}>
+                      {isDone(selected) ? "Mark as not done" : <><HiCheck /> {selected < chapters.length - 1 ? "Mark done & next" : "Mark done"}</>}
+                    </Button>
+                    {selected < chapters.length - 1 && (
+                      <Button variant="ghost" onClick={() => go(selected + 1)}>Next <HiArrowRight /></Button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {complete && (
+                <div className="mx-auto mt-8 flex max-w-3xl flex-wrap items-center gap-4 rounded-2xl bg-gradient-to-br from-primary to-fuchsia-600 p-6 text-white">
+                  <HiOutlineTrophy className="text-4xl" />
+                  <div className="flex-1">
+                    <p className="text-lg font-semibold">You finished the course!</p>
+                    <p className="text-sm text-white/80">Every chapter is marked done. Grab your certificate.</p>
+                  </div>
+                  <Button asChild className="bg-white text-primary hover:bg-white/90">
+                    <Link to={`/course/${courseId}/certificate`}>View certificate</Link>
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </main>
       </div>
-      {isSidebarOpen && (
-        <div className="fixed inset-0 bg-black opacity-50 z-10 md:hidden" onClick={() => setIsSidebarOpen(false)} />
-      )}
     </div>
   );
 };

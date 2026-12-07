@@ -1,17 +1,10 @@
-import PageTitle from "@/components/PageTitle";
-import React from 'react'
-import Header from '@/components/site/Header'
-import Footer from '@/components/site/Footer'
+import SitePage from "@/components/site/SitePage";
 
-const TermsAndCondition = () => {
-  return (
-    <>
-     <PageTitle title="Terms and Conditions | AI Course Generator" />
-      <Header/>
-    <div className="container mx-auto px-4 py-8">
-    <h1 className="text-2xl font-bold mb-4">Terms and Conditions</h1>
+const TermsAndCondition = () => (
+  <SitePage title="Terms and Conditions" eyebrow="Legal">
+    <div className="space-y-2 text-muted-foreground [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_strong]:text-foreground">
     <p className="mb-4">
-      Welcome to AI Course Generator! By accessing our website and using our services, you agree to comply with and be bound by the following terms and conditions. Please read them carefully.
+      Welcome to UpSkillr! By accessing our website and using our services, you agree to comply with and be bound by the following terms and conditions. Please read them carefully.
     </p>
     <h2 className="text-lg font-semibold mb-2">1. Acceptance of Terms</h2>
     <p className="mb-4">
@@ -23,11 +16,11 @@ const TermsAndCondition = () => {
     </p>
     <h2 className="text-lg font-semibold mb-2">3. Intellectual Property</h2>
     <p className="mb-4">
-      All content, trademarks, and other intellectual property rights in the website and its contents are owned by or licensed to AI Course Generator. You may not reproduce, distribute, or exploit any part of our website without our permission.
+      All content, trademarks, and other intellectual property rights in the website and its contents are owned by or licensed to UpSkillr. You may not reproduce, distribute, or exploit any part of our website without our permission.
     </p>
     <h2 className="text-lg font-semibold mb-2">4. Limitation of Liability</h2>
     <p className="mb-4">
-      AI Course Generator will not be liable for any direct, indirect, or consequential loss or damage arising out of or in connection with your use of our website and services.
+      UpSkillr will not be liable for any direct, indirect, or consequential loss or damage arising out of or in connection with your use of our website and services.
     </p>
     <h2 className="text-lg font-semibold mb-2">5. Changes to Terms</h2>
     <p className="mb-4">
@@ -36,10 +29,8 @@ const TermsAndCondition = () => {
     <p className="mb-4">
       If you have any questions about these terms, please contact us at <strong>rushikeshbolusani2006@gmail.com</strong>.
     </p>
-  </div>
-  <Footer/>
-    </>
-  )
-}
+    </div>
+  </SitePage>
+);
 
-export default TermsAndCondition
+export default TermsAndCondition;

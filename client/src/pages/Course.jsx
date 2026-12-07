@@ -20,6 +20,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useCourse } from "@/lib/useCourse";
+import { useCourseProgress } from "@/lib/progress";
 
 // Owner-only: edit title, description, cover and chapters in place, regenerate content, or delete.
 const OwnerActions = ({ api, course }) => {
@@ -37,7 +38,7 @@ const OwnerActions = ({ api, course }) => {
     }
   };
   return (
-    <div className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border p-4">
+    <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed p-4">
       <p className="text-sm text-muted-foreground mr-auto">
         You own this course. Use the pencil icons to edit it, or click the cover to change it.
       </p>
@@ -67,22 +68,23 @@ const OwnerActions = ({ api, course }) => {
 
 const Course = () => {
   const { api, course, setCourse, error } = useCourse();
+  const { done } = useCourseProgress(course?.courseId);
   const owner = Boolean(course?.isOwner);
+  const total = course?.courseOutput?.course?.chapters?.length ?? 0;
+  const cta = done.length === 0 ? "Start course" : done.length >= total ? "Review course" : `Continue · ${done.length}/${total}`;
   return (
-    <div className="max-w-5xl mx-auto">
-      <div>
-        {error && <p>{error}</p>}
-        {course && (
-          <>
-            <PageTitle title={`${course.courseOutput.course.name} | AI Course Generator`} />
-            <CourseBasicInfo course={course} edit={owner} start onSaved={setCourse} />
-            {owner && <OwnerActions api={api} course={course} />}
-            <CourseUrl courseId={course.courseId} />
-            <CourseDetail course={course} />
-            <ChapterList course={course} edit={owner} onSaved={setCourse} />
-          </>
-        )}
-      </div>
+    <div className="mx-auto max-w-5xl">
+      {error && <p className="rounded-2xl border p-6 text-muted-foreground">{error}</p>}
+      {course && (
+        <>
+          <PageTitle title={`${course.courseOutput.course.name} | UpSkillr`} />
+          <CourseBasicInfo course={course} edit={owner} cta={course.publish ? cta : undefined} onSaved={setCourse} />
+          {owner && <OwnerActions api={api} course={course} />}
+          <CourseDetail course={course} />
+          <CourseUrl courseId={course.courseId} />
+          <ChapterList course={course} edit={owner} onSaved={setCourse} done={done} startLinks={course.publish && !owner} />
+        </>
+      )}
     </div>
   );
 };
