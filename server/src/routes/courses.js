@@ -1,12 +1,21 @@
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, countDistinct, desc, eq, ne, sql } from "drizzle-orm";
 import { Chapters, CourseList } from "../db/schema.js";
 import { HttpError } from "../errors.js";
+import { rateLimit } from "../middleware/rateLimit.js";
 
 const PAGE_SIZE = 6;
 export const FREE_COURSE_LIMIT = 2;
-const AI_CONCURRENCY = 3;
+// Same names as client/src/shared/CategoryList.jsx; a course can be moved between these.
+const CATEGORIES = ["programming", "Health", "creative"];
+
+// Returns the stored spelling of a known category, whatever the case of the input.
+const categoryName = (value) => {
+  const match = typeof value === "string" && CATEGORIES.find((c) => c.toLowerCase() === value.trim().toLowerCase());
+  if (!match) throw new HttpError(400, "Invalid category");
+  return match;
+};
 
 const wrap = (fn) => (req, res, next) => fn(req, res).catch(next);
 
@@ -40,19 +49,6 @@ const paginate = async (query, page, user) => {
   };
 };
 
-const mapLimit = async (items, limit, fn) => {
-  const results = new Array(items.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const i = next++;
-      results[i] = await fn(items[i], i);
-    }
-  };
-  await Promise.all(Array.from({ length: limit }, worker));
-  return results;
-};
-
 export const countCourses = async (db, email) => {
   const [row] = await db
     .select({ value: count() })
@@ -61,8 +57,13 @@ export const countCourses = async (db, email) => {
   return row.value;
 };
 
-export const courseRoutes = ({ db, ai, youtube, guards }) => {
+export const courseRoutes = ({ db, ai, youtube, guards, chaptersPerHour = 60 }) => {
   const router = Router();
+  // Every chapter request costs a Gemini call (and a YouTube search), so cap them per user.
+  const chapterLimit = rateLimit({ limit: chaptersPerHour, windowMs: 60 * 60 * 1000 });
+  // Users with an outline being generated right now, so parallel requests can't all pass the limit check.
+  // shortcut: in-memory, so it only covers one server instance.
+  const creating = new Set();
   const { optionalUser, requireUser } = guards;
 
   const find = async (courseId) => {
@@ -93,9 +94,25 @@ export const courseRoutes = ({ db, ai, youtube, guards }) => {
     return present(row, user);
   };
 
-  router.get("/", wrap(async (req, res) => {
-    const query = db.select().from(CourseList).where(eq(CourseList.publish, true));
-    res.json(await paginate(query, pageOf(req)));
+  // Categories are stored as typed at creation ("Health", "creative"), so match them case-insensitively.
+  const categoryOf = sql`lower(${CourseList.category})`;
+
+  router.get("/", optionalUser, wrap(async (req, res) => {
+    const filters = [eq(CourseList.publish, true)];
+    if (req.query.category) filters.push(eq(categoryOf, text(req.query.category, "category", 50).toLowerCase()));
+    const query = db.select().from(CourseList).where(and(...filters));
+    res.json(await paginate(query, pageOf(req), req.user));
+  }));
+
+  // Published course counts per category, for the Explore sidebar.
+  router.get("/categories", wrap(async (req, res) => {
+    const rows = await db
+      .select({ name: categoryOf, count: count() })
+      .from(CourseList)
+      .where(eq(CourseList.publish, true))
+      .groupBy(categoryOf)
+      .orderBy(categoryOf);
+    res.json(rows);
   }));
 
   router.get("/mine", requireUser, wrap(async (req, res) => {
@@ -110,7 +127,7 @@ export const courseRoutes = ({ db, ai, youtube, guards }) => {
     const { user } = req;
     const body = req.body ?? {};
     const input = {
-      category: text(body.category, "category"),
+      category: categoryName(body.category),
       topic: text(body.topic, "topic"),
       description: body.description ? text(body.description, "description", 2000) : "",
       level: text(body.level, "level"),
@@ -120,12 +137,21 @@ export const courseRoutes = ({ db, ai, youtube, guards }) => {
     const maxChapters = user.isAdmin ? 30 : 10;
     if (!Number.isInteger(input.noOfChapter) || input.noOfChapter < 1 || input.noOfChapter > maxChapters)
       throw new HttpError(400, `Choose between 1 and ${maxChapters} chapters`);
-    if (!user.isAdmin && (await countCourses(db, user.email)) >= FREE_COURSE_LIMIT)
-      throw new HttpError(403, "You have reached the free course limit");
+    const atLimit = async () => !user.isAdmin && (await countCourses(db, user.email)) >= FREE_COURSE_LIMIT;
+    if (await atLimit()) throw new HttpError(403, "You have reached the free course limit");
+    if (creating.has(user.email)) throw new HttpError(429, "A course is already being created. Please wait for it to finish.");
 
-    const layout = await ai.courseLayout(input);
+    creating.add(user.email);
+    let layout;
+    try {
+      layout = await ai.courseLayout(input);
+    } finally {
+      creating.delete(user.email);
+    }
     if (!Array.isArray(layout?.chapters) || !layout.chapters.length)
       throw new HttpError(502, "AI generation failed, please try again");
+    // Count again: another request may have saved a course while Gemini was working.
+    if (await atLimit()) throw new HttpError(403, "You have reached the free course limit");
 
     const [row] = await db
       .insert(CourseList)
@@ -152,7 +178,7 @@ export const courseRoutes = ({ db, ai, youtube, guards }) => {
 
   router.patch("/:courseId", requireUser, wrap(async (req, res) => {
     const course = await findOwned(req);
-    const { name, description, courseBanner } = req.body ?? {};
+    const { name, description, courseBanner, category } = req.body ?? {};
     const values = {};
     if (name !== undefined || description !== undefined) {
       const output = structuredClone(course.courseOutput);
@@ -167,6 +193,7 @@ export const courseRoutes = ({ db, ai, youtube, guards }) => {
         throw new HttpError(400, "Invalid courseBanner");
       values.courseBanner = url;
     }
+    if (category !== undefined) values.category = categoryName(category);
     if (!Object.keys(values).length) throw new HttpError(400, "Nothing to update");
     res.json(await save(course, values, req.user));
   }));
@@ -191,19 +218,34 @@ export const courseRoutes = ({ db, ai, youtube, guards }) => {
     res.json(chapter);
   }));
 
-  // Everything is generated before any row changes, so a failure keeps the old content.
-  router.post("/:courseId/content", requireUser, wrap(async (req, res) => {
+  // One chapter per request, so a 30-chapter course never sits in one long all-or-nothing call
+  // and a failure only costs that chapter. The client publishes once every chapter is written.
+  router.post("/:courseId/content/:index", requireUser, chapterLimit, wrap(async (req, res) => {
     const course = await findOwned(req);
-    const { chapters } = course.courseOutput.course;
-    const rows = await mapLimit(chapters, AI_CONCURRENCY, async (chapter, index) => {
-      const [content, videoId] = await Promise.all([
-        ai.chapterContent(course.name, chapter.name),
-        course.includeVideo === "No" ? "" : youtube.findVideo(`${course.name}: ${chapter.name}`),
-      ]);
-      return { courseId: course.courseId, chapterId: String(index), content, videoId };
-    });
-    await db.delete(Chapters).where(eq(Chapters.courseId, course.courseId));
-    await db.insert(Chapters).values(rows);
+    const { chapters, name: title } = course.courseOutput.course;
+    const index = /^\d+$/.test(req.params.index) ? Number(req.params.index) : -1;
+    const chapter = chapters[index];
+    if (!chapter) throw new HttpError(404, "Chapter not found");
+    const [content, videoId] = await Promise.all([
+      // The current title, so a renamed course is regenerated under its new name.
+      ai.chapterContent(title, chapter.name, { code: course.category.toLowerCase() === "programming" }),
+      course.includeVideo === "No" ? "" : youtube.findVideo(`${title}: ${chapter.name}`),
+    ]);
+    const chapterId = String(index);
+    // Insert first, then drop older copies: neon-http has no transactions, and this order never leaves the chapter empty.
+    const [row] = await db.insert(Chapters).values({ courseId: course.courseId, chapterId, content, videoId }).returning({ id: Chapters.id });
+    await db.delete(Chapters).where(and(eq(Chapters.courseId, course.courseId), eq(Chapters.chapterId, chapterId), ne(Chapters.id, row.id)));
+    res.json({ chapterId });
+  }));
+
+  router.post("/:courseId/publish", requireUser, wrap(async (req, res) => {
+    const course = await findOwned(req);
+    const [row] = await db
+      .select({ value: countDistinct(Chapters.chapterId) })
+      .from(Chapters)
+      .where(eq(Chapters.courseId, course.courseId));
+    if (row.value < course.courseOutput.course.chapters.length)
+      throw new HttpError(400, "Generate every chapter before publishing");
     res.json(await save(course, { publish: true }, req.user));
   }));
 

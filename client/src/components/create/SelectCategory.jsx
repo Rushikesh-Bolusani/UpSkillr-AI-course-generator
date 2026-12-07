@@ -17,9 +17,9 @@ const SelectCategory = () => {
         {CategoryList.map((item, index) => (
           <div
             key={item.id}
-            className={`flex flex-col p-5 border items-center rounded-xl hover:border-primary hover:bg-blue-50 cursor-pointer ${
+            className={`flex flex-col p-5 border items-center rounded-xl hover:border-primary hover:bg-primary/10 cursor-pointer ${
               userCourseInput?.category == item.name &&
-              "border-primary bg-blue-50"
+              "border-primary bg-primary/10"
             }`}
             onClick={() => handleCategoryChange(item.name)}
           >

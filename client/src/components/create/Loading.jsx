@@ -1,4 +1,5 @@
 import React from 'react'
+import { Progress } from '@/components/ui/progress'
 import {
     AlertDialog,
     AlertDialogAction,
@@ -11,7 +12,7 @@ import {
     AlertDialogTrigger,
   } from "@/components/ui/alert-dialog"
   
-const Loading = ({loading}) => {
+const Loading = ({loading, progress}) => {
   return (
 
 <AlertDialog open={loading}>
@@ -23,7 +24,13 @@ const Loading = ({loading}) => {
       <AlertDialogDescription asChild>
         <div className='flex items-center flex-col py-12'>
             <img src={'/LoadingCourse.gif'} width={100} height={100} alt="" />
-            <h2>Please wait... Ai working on your Course.</h2>
+            <h2 className='text-center'>Generating your course. Please keep this tab open until it finishes.</h2>
+            {progress && (
+              <div className='w-full max-w-xs mt-4 text-center'>
+                <Progress value={(progress.done / progress.total) * 100} aria-label='Chapters written' />
+                <p className='text-sm text-muted-foreground mt-2'>{progress.done} of {progress.total} chapters written. Keep this tab open.</p>
+              </div>
+            )}
         </div>
       </AlertDialogDescription>
     </AlertDialogHeader>

@@ -1,0 +1,14 @@
+rules_version = '2';
+// Firebase Storage rules for course covers. Paste into Firebase console > Storage > Rules.
+// Anyone may add a new cover (the app has no Firebase sign-in), but nobody can replace or delete one,
+// and only JPG/PNG images under 5 MB are accepted.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /ai-course/{file} {
+      allow read: if true;
+      allow create: if request.resource.size < 5 * 1024 * 1024
+                    && request.resource.contentType.matches('image/(jpeg|png)');
+      allow update, delete: if false;
+    }
+  }
+}

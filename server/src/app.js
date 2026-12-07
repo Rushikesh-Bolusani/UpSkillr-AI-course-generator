@@ -3,15 +3,25 @@ import { HttpError } from "./errors.js";
 import { createGuards } from "./middleware/auth.js";
 import { countCourses, courseRoutes, FREE_COURSE_LIMIT } from "./routes/courses.js";
 
-export const createApp = ({ db, ai, youtube, auth, adminEmails = [] }) => {
+export const createApp = ({ db, ai, youtube, auth, adminEmails = [], chaptersPerHour }) => {
   const app = express();
   const guards = createGuards(auth, adminEmails);
   app.disable("x-powered-by");
+  // Basic hardening: no MIME sniffing, no framing (clickjacking), no full URLs leaked to other sites.
+  app.use((req, res, next) => {
+    res.set({
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+    });
+    if (process.env.NODE_ENV === "production") res.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    next();
+  });
   app.use(express.json({ limit: "100kb" }));
 
   app.get("/api/health", (req, res) => res.json({ ok: true }));
   app.use("/api", auth.middleware());
-  app.use("/api/courses", courseRoutes({ db, ai, youtube, guards }));
+  app.use("/api/courses", courseRoutes({ db, ai, youtube, guards, chaptersPerHour }));
 
   app.get("/api/me", guards.requireUser, async (req, res, next) => {
     try {

@@ -22,36 +22,46 @@ const LAYOUT_SCHEMA = {
   },
 };
 
-const CHAPTER_SCHEMA = {
+const SECTION = { title: { type: Type.STRING }, description: { type: Type.STRING } };
+const chapterSchema = (code) => ({
   type: Type.ARRAY,
   items: {
     type: Type.OBJECT,
     required: ["title", "description"],
-    properties: {
-      title: { type: Type.STRING },
-      description: { type: Type.STRING },
-      codeExample: { type: Type.STRING },
-    },
+    properties: code ? { ...SECTION, codeExample: { type: Type.STRING } } : SECTION,
   },
+});
+
+// A per-minute quota error says how long to wait ("retry in 41.2s"); daily quotas and other errors give no usable delay.
+const quotaDelay = (error) => {
+  const seconds = Number(/retry in ([\d.]+)s/i.exec(error?.message ?? "")?.[1]);
+  return seconds > 0 && seconds <= 65 ? seconds * 1000 : 0;
 };
 
-// Each model is retried on 429/5xx by the SDK; if one still fails (overloaded, retired), the next is tried.
+// Each model is retried on 5xx by the SDK. A per-minute quota hit waits it out on the same model;
+// anything else (overloaded, retired, daily quota) moves on to the next model.
 export const createAi = ({
   apiKey,
   models,
-  client = new GoogleGenAI({ apiKey, httpOptions: { timeout: 60_000, retryOptions: { attempts: 3, initialDelay: 1, maxDelay: 4 } } }),
+  client = new GoogleGenAI({ apiKey, httpOptions: { timeout: 120_000, retryOptions: { attempts: 3, initialDelay: 1, maxDelay: 4 } } }),
+  sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
 }) => {
   const generate = async (contents, responseSchema) => {
     for (const model of models) {
-      try {
-        const result = await client.models.generateContent({
-          model,
-          contents,
-          config: { responseMimeType: "application/json", responseSchema },
-        });
-        return JSON.parse(result.text);
-      } catch (error) {
-        console.error(`Gemini request failed (${model}):`, error.message);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const result = await client.models.generateContent({
+            model,
+            contents,
+            config: { responseMimeType: "application/json", responseSchema },
+          });
+          return JSON.parse(result.text);
+        } catch (error) {
+          console.error(`Gemini request failed (${model}):`, error.message?.slice(0, 200));
+          const wait = quotaDelay(error);
+          if (!wait) break;
+          await sleep(wait + 500);
+        }
       }
     }
     throw new HttpError(502, "AI generation failed, please try again");
@@ -67,12 +77,13 @@ export const createAi = ({
           `Return exactly ${input.noOfChapter} chapters.`,
         LAYOUT_SCHEMA
       ),
-    chapterContent: (topic, chapter) =>
+    // Only programming courses get code examples; elsewhere the model invents pseudo-code that confuses readers.
+    chapterContent: (topic, chapter, { code = false } = {}) =>
       generate(
         `Explain the concept in detail. Topic: ${topic}, Chapter: ${chapter}. ` +
-          "Return a list of sections with a title, a detailed Markdown description, " +
-          "and a plain-text codeExample where applicable.",
-        CHAPTER_SCHEMA
+          "Return a list of sections with a title and a detailed Markdown description" +
+          (code ? ", and a plain-text codeExample where applicable." : ". Do not include code."),
+        chapterSchema(code)
       ),
   };
 };

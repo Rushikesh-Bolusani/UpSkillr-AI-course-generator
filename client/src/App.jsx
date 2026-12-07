@@ -50,7 +50,7 @@ const AppLayout = () => {
   );
 };
 
-// Course links are shared publicly: visitors get the site header, signed-in users the app layout.
+// Course and Explore links are shared publicly: visitors get the site header, signed-in users the app layout.
 const CourseShell = () => (
   <>
     <Show when="signed-in"><AppLayout /></Show>
@@ -68,11 +68,11 @@ const App = () => (
       <Route path="/about" element={<AboutUs />} />
       <Route path="/contact" element={<ContactUs />} />
       <Route path="/terms" element={<TermsAndCondition />} />
-      <Route path="/explore-course" element={<ExplorePublic />} />
       <Route path="/sign-in/*" element={<AuthPage><SignIn routing="path" path="/sign-in" /></AuthPage>} />
       <Route path="/sign-up/*" element={<AuthPage><SignUp routing="path" path="/sign-up" /></AuthPage>} />
       <Route element={<CourseShell />}>
         <Route path="/course/:courseId" element={<Course />} />
+        <Route path="/explore-course" element={<ExplorePublic />} />
       </Route>
       <Route path="/course/:courseId/start" element={<CourseStart />} />
       <Route element={<Protected />}>

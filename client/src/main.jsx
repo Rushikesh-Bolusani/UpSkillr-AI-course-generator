@@ -4,12 +4,17 @@ import { ClerkProvider } from "@clerk/react";
 import { Toaster } from "react-hot-toast";
 import App from "./App";
 import { startAnalytics } from "./lib/analytics";
+import { useTheme } from "./lib/theme";
 import "./index.css";
 
 const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
+// Clerk's sign-in and account popups follow the app theme.
+const darkClerk = { colorPrimary: "#875bf9", colorText: "#fafafa", colorBackground: "#141414", colorInputBackground: "#1f1f1f", colorInputText: "#fafafa" };
+
 const Clerk = ({ children }) => {
   const navigate = useNavigate();
+  const { dark } = useTheme();
   return (
     <ClerkProvider
       publishableKey={key}
@@ -20,6 +25,7 @@ const Clerk = ({ children }) => {
       signInFallbackRedirectUrl="/dashboard"
       signUpFallbackRedirectUrl="/dashboard"
       afterSignOutUrl="/"
+      appearance={{ variables: dark ? darkClerk : { colorPrimary: "#875bf9" } }}
     >
       {children}
     </ClerkProvider>
@@ -33,7 +39,7 @@ createRoot(document.getElementById("root")).render(
     <BrowserRouter>
       <Clerk>
         <App />
-        <Toaster position="top-center" />
+        <Toaster position="top-center" toastOptions={{ style: { background: "hsl(var(--popover))", color: "hsl(var(--popover-foreground))", border: "1px solid hsl(var(--border))" } }} />
       </Clerk>
     </BrowserRouter>
   ) : (

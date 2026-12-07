@@ -22,14 +22,14 @@ const ChapterList = ({ course, onSaved, edit = true }) => {
                     onSaved={onSaved}
                   />}
                 </h2>
-                <p className="text-sm text-gray-500">{chapter?.about}</p>
+                <p className="text-sm text-muted-foreground">{chapter?.about}</p>
                 <p className="flex gap-2 text-primary items-center">
                   {" "}
                   <HiOutlineClock /> {chapter?.duration}
                 </p>
               </div>
             </div>
-            <HiOutlineCheckCircle className="text-4xl flex-none text-gray-300" />
+            <HiOutlineCheckCircle className="text-4xl flex-none text-muted-foreground" />
           </div>
         ))}
       </div>
