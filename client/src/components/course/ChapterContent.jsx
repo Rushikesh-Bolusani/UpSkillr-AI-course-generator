@@ -10,12 +10,13 @@ const opts = {
       autoplay: 0,
     },
 }
-const ChapterContent = ({chapter, content}) => {
+// Code boxes only for programming courses; older non-code courses have pseudo-code saved that we hide.
+const ChapterContent = ({chapter, content, showCode = true}) => {
 
   return (
     <div className='p-10'>
       <h2 className='font-medium text-2xl'>{chapter?.name}</h2>
-      <p className='text-gray-500'> {chapter?.about}</p>
+      <p className='text-muted-foreground'> {chapter?.about}</p>
 
       {/* video  */}
       <div className='mt-3 flex justify-center'>
@@ -27,12 +28,12 @@ const ChapterContent = ({chapter, content}) => {
       {/* content  */}
       <div>
         {content?.content?.map((item,index)=>(
-            <div key={index} className='p-5 bg-slate-50 mb-3 rounded-md'>
+            <div key={index} className='p-5 bg-muted mb-3 rounded-md'>
                 <h2 className='font-medium text-lg'>{item?.title}</h2>
                 {/* <p className='whitespace-pre-wrap mt-1 ml-2'>{item?.description}</p>
                  */}
                  <Markdown>{item?.description}</Markdown>
-               {item?.codeExample && <div className='p-4 bg-black text-white rounded-md mt-3'>
+               {showCode && item?.codeExample && <div className='p-4 bg-black text-white rounded-md mt-3'>
                 <pre>
                     <code>
                         {item?.codeExample}

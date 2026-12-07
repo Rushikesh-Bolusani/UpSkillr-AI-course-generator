@@ -70,22 +70,17 @@ const Sidebar = () => {
   // Determine if redirect to upgrade is needed
   const needsUpgrade = !isAdmin && courseCount >= maxCourses;
   return (
-    <div className="fixed h-full md:w-64 p-4 shadow-md">
+    <div className="fixed h-full md:w-64 p-4 shadow-md flex flex-col">
       <Link to="/"><img src={"/logo.png"} width={44} height={44} alt="Logo" /></Link>
-      <div className="flex items-center gap-3 my-4 p-3 rounded-lg bg-gray-50">
-        <UserButton />
-        <div className="min-w-0">
-          <p className="font-medium text-sm truncate">{user?.fullName || user?.username}</p>
-          <p className="text-xs text-gray-500 truncate">{user?.primaryEmailAddress?.emailAddress}</p>
-        </div>
-      </div>
       <hr className="my-3" />
+      {/* The menu scrolls; usage and profile stay pinned at the bottom. */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
       <ul>
         {menu.map((item) => (
              item.isLogout ? (
               <li
               key={item.id}
-              className={`flex items-center gap-2 text-gray-600 cursor-pointer p-3 hover:bg-gray-100 hover:text-black rounded-lg mb-3`}
+              className={`flex items-center gap-2 text-muted-foreground cursor-pointer p-3 hover:bg-accent hover:text-foreground rounded-lg mb-3`}
               onClick={handleLogout}
             >
               <div>{item.icon}</div>
@@ -96,7 +91,7 @@ const Sidebar = () => {
             <Link to={item.path} key={item.id}>
               <li
                 key={item.id}
-                className={`flex items-center gap-2 text-gray-600 cursor-pointer p-3 hover:bg-gray-100 hover:text-black rounded-lg mb-3 ${item.path == path && "bg-gray-100 text-black"}`}
+                className={`flex items-center gap-2 text-muted-foreground cursor-pointer p-3 hover:bg-accent hover:text-foreground rounded-lg mb-3 ${item.path == path && "bg-accent text-foreground"}`}
               >
                 
                 <div>{item.icon}</div>
@@ -106,7 +101,8 @@ const Sidebar = () => {
             )
           ))}
       </ul>
-      <div className="absolute bottom-10 w-[80%]">
+      </div>
+      <div className="pt-3">
         <h2 className="text-sm my-2 ">
           {isAdmin ? (
             <Progress value={(courseCount / 100) * 100} />
@@ -118,10 +114,18 @@ const Sidebar = () => {
             : `${courseCount} out of ${maxCourses} courses created`}
         </h2>
         {!isAdmin && needsUpgrade && (
-          <h2 className="text-xs text-gray-500">
-            Upgrade your plan to unlimted course generate
+          <h2 className="text-xs text-muted-foreground">
+            You've used all your free courses. See the Upgrade page for more.
           </h2>
         )}
+        {/* Profile sits last; the avatar opens Clerk's account menu (manage account, sign out). */}
+        <div className="flex items-center gap-3 mt-4 p-3 rounded-lg bg-muted">
+          <UserButton />
+          <div className="min-w-0">
+            <p className="font-medium text-sm truncate">{user?.fullName || user?.username}</p>
+            <p className="text-xs text-muted-foreground truncate">{user?.primaryEmailAddress?.emailAddress}</p>
+          </div>
+        </div>
       </div>
     </div>
   );

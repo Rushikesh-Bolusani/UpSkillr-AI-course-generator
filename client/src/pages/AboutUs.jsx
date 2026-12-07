@@ -11,16 +11,15 @@ const AboutUs = () => {
     <div className="container mx-auto px-4 py-8">
     <h1 className="text-2xl font-bold mb-4">About Us</h1>
     <p className="mb-4 text-xl">
-      Welcome to AI Course Generator, your ultimate tool for creating personalized AI courses. Our mission is to simplify the learning process by leveraging the power of artificial intelligence to provide tailored educational experiences for users of all levels.
+      AI Course Generator turns a topic into a complete course. You choose a category, a level, a length and the number of chapters,
+      and Gemini drafts an outline for you to review and edit.
     </p>
     <p className="mb-4 text-xl">
-      At AI Course Generator, we believe that everyone should have access to high-quality education. Our platform uses the Gemini API to generate comprehensive course content that meets the needs of students and professionals alike. Whether you are a beginner looking to learn the basics of AI or an experienced practitioner seeking advanced topics, we have something for you.
-    </p>
-    <p className="mb-4 text-xl">
-      Our team consists of passionate educators and AI enthusiasts dedicated to enhancing the learning experience. We continually update our courses to reflect the latest advancements in technology and education, ensuring that our users receive the best possible resources.
+      Once the outline looks right, the app writes the content for every chapter and adds a related YouTube video to each one.
+      You can track your progress as you read, and share any course with a link.
     </p>
     <p className="mb-4 text-lg">
-      Join us on this exciting journey and unlock the potential of AI in your education!
+      Courses you publish appear in Explore, where other learners can find them.
     </p>
   </div>
   <Footer/>

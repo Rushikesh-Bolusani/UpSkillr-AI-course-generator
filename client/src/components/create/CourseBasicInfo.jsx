@@ -7,7 +7,7 @@ import { uploadBanner } from "@/lib/firebase";
 import { useApi } from "@/lib/api";
 import {toast} from 'react-hot-toast';
 
-const CourseBasicInfo = ({ course, onSaved, edit=true }) => {
+const CourseBasicInfo = ({ course, onSaved, edit=true, start=!edit }) => {
   const api = useApi();
   const [selectedFile, setSelectedFile] = useState();
   useEffect(()=>{
@@ -35,7 +35,7 @@ const CourseBasicInfo = ({ course, onSaved, edit=true }) => {
     } catch (e) {
       console.error(e);
       setSelectedFile(course.courseBanner);
-      toast.error("Could not upload the image");
+      toast.error(e.message?.startsWith("Please") ? e.message : "Could not upload the image");
     }
   };
 
@@ -53,14 +53,14 @@ const CourseBasicInfo = ({ course, onSaved, edit=true }) => {
               />}
             </span>{" "}
           </h2>
-          <p className="text-sm text-gray-400 mt-3">
+          <p className="text-sm text-muted-foreground mt-3">
             {course?.courseOutput?.course?.description}
           </p>
           <h2 className="font-medium mt-2 flex gap-2 items-center text-primary">
             {" "}
             <HiOutlinePuzzlePiece /> {course?.category}
           </h2>
-         {!edit &&<Link to={'/course/'+course?.courseId+'/start'}>
+         {start &&<Link to={'/course/'+course?.courseId+'/start'}>
           <Button className="w-full mt-5 cursor-pointer">Start</Button>
           </Link>}
         </div>

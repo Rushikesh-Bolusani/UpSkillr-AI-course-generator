@@ -29,3 +29,23 @@ test("reports 502 when every model fails", async () => {
   const ai = createAi({ models: ["main", "backup"], client });
   await assert.rejects(ai.chapterContent("topic", "chapter"), { status: 502 });
 });
+
+test("waits out a per-minute quota on the same model", async () => {
+  const waits = [];
+  const client = clientFrom(new Error("429 quota. Please retry in 12.5s."), [{ title: "t", description: "d" }]);
+  const ai = createAi({ models: ["main", "backup"], client, sleep: async (ms) => waits.push(ms) });
+  await ai.chapterContent("topic", "chapter");
+  assert.deepEqual(client.calls, ["main", "main"]);
+  assert.deepEqual(waits, [13000]);
+});
+
+test("code examples are requested only when asked for", async () => {
+  const seen = [];
+  const client = { models: { generateContent: async (req) => (seen.push(req), { text: "[]" }) } };
+  const ai = createAi({ models: ["main"], client });
+  await ai.chapterContent("Painting", "Color");
+  await ai.chapterContent("Python", "Loops", { code: true });
+  assert.match(seen[0].contents, /Do not include code/);
+  assert.equal(seen[0].config.responseSchema.items.properties.codeExample, undefined);
+  assert.ok(seen[1].config.responseSchema.items.properties.codeExample);
+});

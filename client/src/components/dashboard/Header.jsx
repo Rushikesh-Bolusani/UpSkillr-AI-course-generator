@@ -2,6 +2,7 @@ import { useAccount } from "@/lib/useAccount";
 import { Link, useLocation } from "react-router-dom";
 import { useClerk, UserButton } from "@clerk/react";
 import React from "react";
+import ThemeToggle from "@/components/ThemeToggle";
 import { CiPower } from "react-icons/ci";
 import {
   HiOutlineHome,
@@ -86,7 +87,7 @@ const Header = () => {
            item.isLogout ? (
             <li
             key={item.id}
-            className={`flex items-center gap-2 text-gray-600 cursor-pointer p-3 hover:bg-gray-100 hover:text-black rounded-lg mb-3`}
+            className={`flex items-center gap-2 text-muted-foreground cursor-pointer p-3 hover:bg-accent hover:text-foreground rounded-lg mb-3`}
             onClick={handleLogout}
           >
             <div>{item.icon}</div>
@@ -98,8 +99,8 @@ const Header = () => {
                 <DropdownMenuItem>
                   <li
                     key={item.id}
-                    className={`flex text-xs items-center gap-1 text-gray-600 cursor-pointer p-3 hover:bg-gray-100 hover:text-black rounded-lg mb-3 ${
-                      item.path == path && "bg-gray-100 text-black"
+                    className={`flex text-xs items-center gap-1 text-muted-foreground cursor-pointer p-3 hover:bg-accent hover:text-foreground rounded-lg mb-3 ${
+                      item.path == path && "bg-accent text-foreground"
                     }`}
                   >
                     <div>{item.icon}</div>
@@ -112,7 +113,10 @@ const Header = () => {
         </DropdownMenuContent>
       </DropdownMenu>
       </div>
-      <UserButton />
+      <div className="flex items-center gap-2">
+        <ThemeToggle />
+        <UserButton />
+      </div>
     </div>
   );
 };

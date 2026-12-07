@@ -1,27 +1,46 @@
 import { clerkClient, clerkMiddleware, getAuth } from "@clerk/express";
 import { HttpError } from "../errors.js";
 
+// Remembers each user's profile briefly, so a 30-chapter generation doesn't ask Clerk 30+ times.
+// shortcut: per-process memory; a role or email change in Clerk shows up after at most a minute.
+export const cachedLookup = (fetchUser, { ttlMs = 60_000, now = Date.now } = {}) => {
+  const cache = new Map();
+  return async (userId) => {
+    const hit = cache.get(userId);
+    if (hit && now() - hit.at < ttlMs) return hit.user;
+    const user = await fetchUser(userId);
+    cache.set(userId, { user, at: now() });
+    // Drop expired entries so the map doesn't grow with every user who ever signed in.
+    if (cache.size > 1000) for (const [id, e] of cache) if (now() - e.at >= ttlMs) cache.delete(id);
+    return user;
+  };
+};
+
+const lookupUser = cachedLookup(async (userId) => {
+  const user = await clerkClient.users.getUser(userId);
+  const email = user.primaryEmailAddress;
+  if (email?.verification?.status !== "verified") return null;
+  return { email: email.emailAddress, name: user.fullName, imageUrl: user.imageUrl };
+});
+
 // Verifies Clerk tokens and loads the caller's profile from Clerk.
 export const clerkAuth = {
   middleware: () => clerkMiddleware(),
   getUser: async (req) => {
     const { userId } = getAuth(req);
-    if (!userId) return null;
-    const user = await clerkClient.users.getUser(userId);
-    const email = user.primaryEmailAddress;
-    if (email?.verification?.status !== "verified") return null;
-    return {
-      email: email.emailAddress,
-      name: user.fullName,
-      imageUrl: user.imageUrl,
-    };
+    // A copy, because the guards add isAdmin to it.
+    const user = userId ? await lookupUser(userId) : null;
+    return user && { ...user };
   },
+  // Clerk returns at most 500 per page, so keep paging until every user is in.
   listUsers: async () => {
-    const { data } = await clerkClient.users.getUserList({
-      limit: 100,
-      orderBy: "-created_at",
-    });
-    return data.map((u) => ({
+    const users = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data } = await clerkClient.users.getUserList({ limit: 500, offset, orderBy: "-created_at" });
+      users.push(...data);
+      if (data.length < 500) break;
+    }
+    return users.map((u) => ({
       id: u.id,
       name: u.fullName,
       email: u.primaryEmailAddress?.emailAddress ?? "",

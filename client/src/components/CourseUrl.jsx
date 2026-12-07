@@ -6,7 +6,7 @@ import ShareButton from "./ShareButton";
 const CourseUrl = ({ courseId }) => (
   <>
     <h3 className="mt-3 mb-2">Course Url:</h3>
-    <div className="flex items-center justify-between gap-2 text-gray-400 border p-2 rounded-md">
+    <div className="flex items-center justify-between gap-2 text-muted-foreground border p-2 rounded-md">
       <span className="break-all">{courseUrl(courseId)}</span>
       <div className="flex gap-2">
         <HiOutlineClipboardDocumentCheck

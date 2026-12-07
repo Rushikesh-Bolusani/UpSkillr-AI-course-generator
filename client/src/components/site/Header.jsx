@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { RxGithubLogo } from "react-icons/rx";
+import ThemeToggle from "@/components/ThemeToggle";
 
 import React from "react";
 
@@ -14,6 +15,7 @@ const Header = () => {
       </Link>
       </div>
       <div className="flex justify-center items-center gap-4 sm:gap-10 cursor-pointer">
+       <ThemeToggle />
        <a href="https://github.com/Rushikesh-Bolusani/UpSkillr-AI-course-generator" target="_blank" rel="noreferrer" aria-label="GitHub">
          <RxGithubLogo className="text-3xl"/>
        </a>          

@@ -14,8 +14,8 @@ const AddCourse = () => {
         <h2 className="text-xl">
           Hello, <span className="font-bold">{user?.fullName}</span>
         </h2>
-        <p className="text-sm text-gray-500">
-          Create new course with Ai, Share with friends and Earn form it.
+        <p className="text-sm text-muted-foreground">
+          Create a course on any topic, or continue one you've started.
         </p>
       </div>
       <Link to={atLimit ? "/dashboard/upgrade" : "/create-course"}>

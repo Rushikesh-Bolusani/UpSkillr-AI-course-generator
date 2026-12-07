@@ -8,14 +8,14 @@ const CourseGrid = ({ data, error, page, setPage, refresh, displayUser }) => (
         <p className="text-red-500">{error}</p>
       ) : !data ? (
         [1, 2, 3, 4, 5, 6].map((item) => (
-          <div key={item} className="w-full mt-5 bg-slate-200 animate-pulse rounded-lg h-[250px]" />
+          <div key={item} className="w-full mt-5 bg-muted animate-pulse rounded-lg h-[250px]" />
         ))
       ) : data.courses.length ? (
         data.courses.map((course) => (
           <CourseCard course={course} key={course.id} refreshData={refresh} displayUser={displayUser} />
         ))
       ) : (
-        <h2>No courses available</h2>
+        <h2 className="text-muted-foreground">No courses yet.</h2>
       )}
     </div>
     <div className="flex justify-between mt-4 items-center">

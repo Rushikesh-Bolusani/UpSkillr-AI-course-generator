@@ -12,7 +12,7 @@ const CourseFinish = () => {
   return (
     <div className="max-w-5xl mx-auto">
       <h2 className="text-center font-bold text-2xl my-3 text-primary">
-        Congrats! your course is now Ready..
+        Your course is ready.
       </h2>
       <CourseBasicInfo course={course} onSaved={setCourse} />
       <Link to={`/course/${course.courseId}/start`}>

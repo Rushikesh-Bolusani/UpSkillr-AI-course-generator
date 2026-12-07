@@ -17,8 +17,15 @@ const getBucket = () =>
     })
   ));
 
+export const MAX_BANNER_BYTES = 5 * 1024 * 1024;
+
+// A random name can't be guessed from someone else's cover link, so uploads never overwrite each other.
+// The Storage rules must enforce the same type and size limits; this check only gives a quick error.
 export const uploadBanner = async (file) => {
-  const target = ref(getBucket(), `ai-course/${Date.now()}.jpg`);
-  await uploadBytes(target, file);
+  if (!["image/jpeg", "image/png"].includes(file.type)) throw new Error("Please upload a JPG or PNG image.");
+  if (file.size > MAX_BANNER_BYTES) throw new Error("Please upload an image under 5 MB.");
+  const ext = file.type === "image/png" ? "png" : "jpg";
+  const target = ref(getBucket(), `ai-course/${crypto.randomUUID()}.${ext}`);
+  await uploadBytes(target, file, { contentType: file.type });
   return getDownloadURL(target);
 };

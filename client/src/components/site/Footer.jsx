@@ -22,19 +22,19 @@ const Footer = () => {
    
    
 
-    <footer className=" bottom-0 bg-white dark:bg-gray-900">
+    <footer className=" bottom-0 bg-background">
   <div className="mx-auto max-w-screen-xl px-4 pb-8 pt-16 sm:px-6 lg:px-8 lg:pt-24">
    
 
     <div
-      className="mt-16 border-t border-gray-100 pt-8 sm:flex sm:items-center sm:justify-between lg:mt-24 dark:border-gray-800"
+      className="mt-16 border-t border-border pt-8 sm:flex sm:items-center sm:justify-between lg:mt-24"
     >
       <ul className="flex flex-wrap justify-center gap-4 text-xs lg:justify-end">
         {menu.map((item,index) =>(
            <Link to={item.path} key={item.id}>
 
         <li
-          className="text-gray-500 text-xl transition hover:opacity-75 dark:text-gray-400">
+          className="text-muted-foreground text-xl transition hover:opacity-75 dark:text-muted-foreground">
             {item.name}
          
         </li>
@@ -51,7 +51,7 @@ const Footer = () => {
             href="https://github.com/Rushikesh-Bolusani"
             rel="noreferrer"
             target="_blank"
-            className="text-gray-700 transition hover:opacity-75 dark:text-gray-200"
+            className="text-muted-foreground transition hover:opacity-75"
           >
             <span className="sr-only">GitHub</span>
 
@@ -70,7 +70,7 @@ const Footer = () => {
             href="https://www.linkedin.com/in/rushikesh-bolusani-2527992b0"
             rel="noreferrer"
             target="_blank"
-            className="text-gray-700 text-2xl transition hover:opacity-75 dark:text-gray-200"
+            className="text-muted-foreground text-2xl transition hover:opacity-75"
           >
             <span className="sr-only">LinkedIn</span>
             <FaLinkedin />
