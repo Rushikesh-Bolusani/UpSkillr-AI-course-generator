@@ -21,8 +21,8 @@ export const useMenu = () => {
   return [
     { name: "Dashboard", icon: HiOutlineHome, path: "/dashboard" },
     { name: "Create Course", icon: HiOutlinePlusCircle, path: "/create-course" },
-    { name: "Progress", icon: HiOutlineChartBar, path: "/dashboard/progress" },
     { name: "Explore", icon: HiOutlineSquare3Stack3D, path: "/dashboard/explore" },
+    { name: "Progress", icon: HiOutlineChartBar, path: "/dashboard/progress" },
     { name: "Upgrade", icon: HiOutlineSparkles, path: "/dashboard/upgrade" },
     ...(isAdmin ? [{ name: "Admin Users", icon: HiOutlineUsers, path: "/dashboard/admin-users" }] : []),
   ];
