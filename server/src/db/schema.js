@@ -11,12 +11,14 @@ export const CourseList = pgTable(
     includeVideo: varchar("includeVideo").notNull().default("Yes"),
     courseOutput: json("courseOutput").notNull(),
     createdBy: varchar("createdBy").notNull(),
+    // Clerk user id of the author, for the public profile at /u/:id. Older rows get it when their author next signs in.
+    authorId: varchar("authorId"),
     userName: varchar("username"),
     userProfileImage: varchar("userProfileImage"),
     courseBanner: varchar("courseBanner").default("/course-cover.svg"),
     publish: boolean("publish").default(false),
   },
-  (t) => [index("courselist_courseid").on(t.courseId), index("courselist_createdby").on(t.createdBy)]
+  (t) => [index("courselist_courseid").on(t.courseId), index("courselist_createdby").on(t.createdBy), index("courselist_authorid").on(t.authorId)]
 );
 
 export const Chapters = pgTable(

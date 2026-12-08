@@ -20,7 +20,7 @@ const lookupUser = cachedLookup(async (userId) => {
   const user = await clerkClient.users.getUser(userId);
   const email = user.primaryEmailAddress;
   if (email?.verification?.status !== "verified") return null;
-  return { email: email.emailAddress, name: user.fullName, imageUrl: user.imageUrl };
+  return { id: user.id, email: email.emailAddress, name: user.fullName, imageUrl: user.imageUrl };
 });
 
 // Verifies Clerk tokens and loads the caller's profile from Clerk.
@@ -31,6 +31,17 @@ export const clerkAuth = {
     // A copy, because the guards add isAdmin to it.
     const user = userId ? await lookupUser(userId) : null;
     return user && { ...user };
+  },
+  // What anyone may see about a user: never the email. Not cached, so an edit shows up at once.
+  getProfile: async (id) => {
+    try {
+      const u = await clerkClient.users.getUser(id);
+      const bio = typeof u.unsafeMetadata?.bio === "string" ? u.unsafeMetadata.bio.trim().slice(0, 300) : "";
+      return { id: u.id, name: u.fullName || u.username || "Learner", imageUrl: u.imageUrl, hasImage: u.hasImage, bio, joinedAt: u.createdAt };
+    } catch (error) {
+      if (error?.status === 404) return null;
+      throw error;
+    }
   },
   // Clerk returns at most 500 per page, so keep paging until every user is in.
   listUsers: async () => {

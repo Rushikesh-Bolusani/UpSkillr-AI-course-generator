@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { useClerk, useUser } from "@clerk/react";
 import {
   HiOutlineArrowRightOnRectangle,
@@ -9,20 +9,24 @@ import {
   HiOutlineShieldCheck,
   HiOutlineSparkles,
   HiOutlineSquare3Stack3D,
+  HiOutlineUserCircle,
   HiOutlineUsers,
 } from "react-icons/hi2";
 import Logo from "@/components/Logo";
+import UserAvatar, { useDefaultPhoto } from "@/components/UserAvatar";
 import { Progress } from "@/components/ui/progress";
 import { useAccount } from "@/lib/useAccount";
 
 // One menu for the desktop sidebar and the mobile header.
 export const useMenu = () => {
   const { isAdmin } = useAccount();
+  const { user } = useUser();
   return [
     { name: "Dashboard", icon: HiOutlineHome, path: "/dashboard" },
     { name: "Create Course", icon: HiOutlinePlusCircle, path: "/create-course" },
     { name: "Explore", icon: HiOutlineSquare3Stack3D, path: "/dashboard/explore" },
     { name: "Progress", icon: HiOutlineChartBar, path: "/dashboard/progress" },
+    ...(user ? [{ name: "Profile", icon: HiOutlineUserCircle, path: `/u/${user.id}` }] : []),
     { name: "Upgrade", icon: HiOutlineSparkles, path: "/dashboard/upgrade" },
     ...(isAdmin ? [{ name: "Admin Users", icon: HiOutlineUsers, path: "/dashboard/admin-users" }] : []),
   ];
@@ -61,6 +65,7 @@ const Sidebar = () => {
   const menu = useMenu();
   const { signOut, openUserProfile } = useClerk();
   const { user } = useUser();
+  const defaultPhoto = useDefaultPhoto();
   return (
     <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r bg-card/50 md:flex">
       <div className="flex h-16 items-center px-5 border-b"><Logo to="/dashboard" /></div>
@@ -76,20 +81,27 @@ const Sidebar = () => {
       </nav>
       <div className="space-y-3 border-t p-3">
         <Usage />
-        {/* Profile last: the whole card is one button that opens Clerk's account settings. */}
-        <button
-          type="button"
-          onClick={() => openUserProfile()}
-          className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <img src={user?.imageUrl} alt="" width={32} height={32} className="size-8 shrink-0 rounded-full bg-muted" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">{user?.fullName || user?.username}</span>
-            <span className="block truncate text-xs text-muted-foreground">{user?.primaryEmailAddress?.emailAddress}</span>
-          </span>
-          <span className="sr-only">Manage account</span>
-          <HiOutlineCog6Tooth className="shrink-0 text-lg text-muted-foreground" aria-hidden />
-        </button>
+        {/* Profile last: the card opens your public profile, the cog Clerk's account settings. */}
+        <div className="flex items-center gap-1">
+          <Link
+            to={user ? `/u/${user.id}` : "/dashboard"}
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <UserAvatar src={user?.imageUrl} add={defaultPhoto} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{user?.fullName || user?.username}</span>
+              <span className="block truncate text-xs text-muted-foreground">{user?.primaryEmailAddress?.emailAddress}</span>
+            </span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => openUserProfile()}
+            aria-label="Account settings"
+            className="shrink-0 rounded-lg p-2 text-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <HiOutlineCog6Tooth aria-hidden />
+          </button>
+        </div>
       </div>
     </aside>
   );

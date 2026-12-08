@@ -7,6 +7,8 @@ import { HttpError } from "../src/errors.js";
 import { rateLimit } from "../src/middleware/rateLimit.js";
 import { cachedLookup } from "../src/middleware/auth.js";
 
+// Fake Clerk ids: a@test.dev -> user_a
+const idOf = (email) => "user_" + email.split("@")[0];
 let server, base, pg, aiFails = false, lastChapterCall, lastExcerpts;
 // Writes every chapter one request at a time, then publishes, like the client does.
 const generate = async (url, as) => {
@@ -32,7 +34,7 @@ before(async () => {
   await pg.exec(`
     create table "courseList" (id serial primary key, "courseId" varchar not null, name varchar not null,
       category varchar not null, level varchar not null, "includeVideo" varchar not null default 'Yes',
-      "courseOutput" json not null, "createdBy" varchar not null, username varchar, "userProfileImage" varchar,
+      "courseOutput" json not null, "createdBy" varchar not null, "authorId" varchar, username varchar, "userProfileImage" varchar,
       "courseBanner" varchar default '/course-cover.svg', publish boolean default false);
     create table chapters (id serial primary key, courseid varchar not null, "chapterId" varchar not null,
       content json not null, "videoId" varchar not null, citations json);
@@ -69,7 +71,9 @@ before(async () => {
     },
     auth: {
       middleware: () => (req, res, next) => next(),
-      getUser: async (req) => (req.headers["x-user"] ? { email: req.headers["x-user"], name: "N", imageUrl: "i" } : null),
+      getUser: async (req) => (req.headers["x-user"] ? { id: idOf(req.headers["x-user"]), email: req.headers["x-user"], name: "N", imageUrl: "i" } : null),
+      // Every test user exists, except user_ghost; profiles carry no email.
+      getProfile: async (id) => (id === "user_ghost" ? null : { id, name: "Name " + id, imageUrl: "img-" + id, bio: "Bio", joinedAt: 1 }),
       listUsers: async () => [{ id: "1", email: "admin@test.dev" }],
     },
   });
@@ -153,7 +157,7 @@ test("limits, validation and admin access", async () => {
   const mine = await call("GET", "/api/courses/mine", { as: "admin@test.dev" });
   assert.deepEqual([mine.body.courses.length, mine.body.hasMore, mine.body.total], [6, true, 7]);
   assert.equal((await call("GET", "/api/courses?page=x")).status, 400);
-  assert.deepEqual((await call("GET", "/api/me", { as: "l@test.dev" })).body, { isAdmin: false, courseCount: 2, courseLimit: 2 });
+  assert.deepEqual((await call("GET", "/api/me", { as: "l@test.dev" })).body, { id: "user_l", isAdmin: false, courseCount: 2, courseLimit: 2 });
   assert.equal((await call("GET", "/api/admin/users")).status, 401);
   assert.equal((await call("GET", "/api/admin/users", { as: "l@test.dev" })).status, 403);
   assert.equal((await call("GET", "/api/admin/users", { as: "Admin@test.dev" })).body[0].isAdmin, true);
@@ -292,3 +296,45 @@ test("courses built from uploaded sources cite them", async () => {
   assert.deepEqual(rows[0], { s: 0, c: 0 });
 });
 
+
+test("public author profiles", async () => {
+  const created = await call("POST", "/api/courses", { as: "p@test.dev", body: input });
+  const url = `/api/courses/${created.body.courseId}`;
+  assert.equal(created.body.authorId, "user_p");
+
+  // drafts stay off the profile
+  let page = await call("GET", "/api/profiles/user_p");
+  assert.equal(page.status, 200);
+  assert.deepEqual(page.body.stats, { courses: 0, learners: 0 });
+  assert.equal(page.body.isOwner, false);
+
+  await generate(url, "p@test.dev");
+  await call("PUT", `${url}/progress/0`, { as: "q@test.dev" });
+  await call("PUT", `${url}/progress/1`, { as: "q@test.dev" });
+  await call("PUT", `${url}/progress/0`, { as: "p@test.dev" });
+  page = await call("GET", "/api/profiles/user_p");
+  assert.deepEqual(page.body.stats, { courses: 1, learners: 2 });
+  assert.equal(page.body.courses[0].courseId, created.body.courseId);
+  assert.equal(page.body.profile.name, "Name user_p");
+  assert.equal(JSON.stringify(page.body).includes("p@test.dev"), false, "no emails on a public page");
+  assert.equal((await call("GET", "/api/profiles/user_p", { as: "p@test.dev" })).body.isOwner, true);
+
+  // unknown and malformed ids
+  assert.equal((await call("GET", "/api/profiles/user_ghost")).status, 404);
+  assert.equal((await call("GET", "/api/profiles/nope")).status, 404);
+  assert.equal((await call("GET", "/api/profiles/user_a%2F..")).status, 404);
+
+  // sync copies the Clerk name and photo onto the author's courses, and fills a missing author id
+  await pg.query(`update "courseList" set "authorId" = null, username = 'Old' where "createdBy" = 'p@test.dev'`);
+  assert.equal((await call("GET", "/api/profiles/user_p")).body.stats.courses, 0);
+  assert.equal((await call("POST", "/api/profiles/me/sync")).status, 401);
+  assert.deepEqual((await call("POST", "/api/profiles/me/sync", { as: "p@test.dev" })).body, { updated: 1 });
+  page = await call("GET", "/api/profiles/user_p");
+  assert.equal(page.body.courses[0].userName, "Name user_p");
+  assert.equal(page.body.courses[0].userProfileImage, "img-user_p");
+
+  // /api/me backfills the author id too
+  await pg.query(`update "courseList" set "authorId" = null where "createdBy" = 'p@test.dev'`);
+  assert.equal((await call("GET", "/api/me", { as: "p@test.dev" })).body.id, "user_p");
+  assert.equal((await call("GET", "/api/profiles/user_p")).body.stats.courses, 1);
+});

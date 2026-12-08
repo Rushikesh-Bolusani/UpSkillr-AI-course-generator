@@ -24,6 +24,7 @@ const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Explore = lazy(() => import("@/pages/Explore"));
 const ExplorePublic = lazy(() => import("@/pages/ExplorePublic"));
 const Logout = lazy(() => import("@/pages/Logout"));
+const Profile = lazy(() => import("@/pages/Profile"));
 const Progress = lazy(() => import("@/pages/Progress"));
 const Upgrade = lazy(() => import("@/pages/Upgrade"));
 
@@ -52,7 +53,7 @@ const AppLayout = () => {
   );
 };
 
-// Course and Explore links are shared publicly: visitors get the site header, signed-in users the app layout.
+// Course, Explore and profile links are shared publicly: visitors get the site header, signed-in users the app layout.
 const CourseShell = () => (
   <>
     <Show when="signed-in"><AppLayout /></Show>
@@ -75,6 +76,7 @@ const App = () => (
       <Route element={<CourseShell />}>
         <Route path="/course/:courseId" element={<Course />} />
         <Route path="/explore-course" element={<ExplorePublic />} />
+        <Route path="/u/:userId" element={<Profile />} />
       </Route>
       <Route path="/course/:courseId/start" element={<CourseStart />} />
       <Route path="/course/:courseId/certificate" element={<Certificate />} />

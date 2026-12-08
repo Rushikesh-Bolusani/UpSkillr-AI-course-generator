@@ -51,7 +51,7 @@ const pageOf = (req) => {
 };
 
 // Owner emails are never sent to other visitors.
-const present = (course, user) => {
+export const present = (course, user) => {
   const { createdBy, ...rest } = course;
   return { ...rest, isOwner: createdBy === user?.email };
 };
@@ -258,6 +258,7 @@ export const courseRoutes = ({ db, ai, youtube, guards, chaptersPerHour = 60 }) 
           },
         },
         createdBy: user.email,
+        authorId: user.id,
         userName: user.name,
         userProfileImage: user.imageUrl,
       })

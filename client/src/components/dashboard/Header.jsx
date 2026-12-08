@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { useClerk, UserButton, useUser } from "@clerk/react";
+import { useClerk, useUser } from "@clerk/react";
 import { HiBars3, HiOutlineArrowRightOnRectangle, HiPlus, HiXMark } from "react-icons/hi2";
 import Logo from "@/components/Logo";
 import ThemeToggle from "@/components/ThemeToggle";
+import UserAvatar, { useDefaultPhoto } from "@/components/UserAvatar";
 import { Button } from "@/components/ui/button";
 import { navItem, useMenu } from "@/components/dashboard/Sidebar";
 import { useAccount } from "@/lib/useAccount";
@@ -11,6 +12,7 @@ import { useAccount } from "@/lib/useAccount";
 const Header = () => {
   const { account, isAdmin } = useAccount({ load: true });
   const { user } = useUser();
+  const defaultPhoto = useDefaultPhoto();
   const atLimit = account && !isAdmin && account.courseCount >= account.courseLimit;
   const menu = useMenu();
   const { signOut } = useClerk();
@@ -41,7 +43,11 @@ const Header = () => {
             <Link to={atLimit ? "/dashboard/upgrade" : "/create-course"}><HiPlus /> New course</Link>
           </Button>
           <ThemeToggle />
-          <span className="md:hidden"><UserButton /></span>
+          {user && (
+            <Link to={`/u/${user.id}`} aria-label="Your profile" className="rounded-full md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <UserAvatar src={user.imageUrl} add={defaultPhoto} />
+            </Link>
+          )}
         </div>
       </div>
       {open && (
