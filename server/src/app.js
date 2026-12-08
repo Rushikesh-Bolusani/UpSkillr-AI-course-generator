@@ -1,8 +1,11 @@
 import express from "express";
+import { and, eq, isNull } from "drizzle-orm";
+import { CourseList } from "./db/schema.js";
 import { HttpError } from "./errors.js";
 import { createGuards } from "./middleware/auth.js";
 import { apiLimit } from "./middleware/rateLimit.js";
 import { countCourses, courseRoutes, FREE_COURSE_LIMIT } from "./routes/courses.js";
+import { profileRoutes } from "./routes/profiles.js";
 import { sourceRoutes } from "./routes/sources.js";
 
 // Where the browser may load code and data from. Everything else (an injected script, a foreign iframe) is blocked.
@@ -52,10 +55,14 @@ export const createApp = ({ db, ai, youtube, auth, adminEmails = [], chaptersPer
   app.use("/api", auth.middleware());
   app.use("/api/courses", courseRoutes({ db, ai, youtube, guards, chaptersPerHour }));
   app.use("/api/sources", sourceRoutes({ db, ai, guards, fetchPage }));
+  app.use("/api/profiles", profileRoutes({ db, auth, guards }));
 
   app.get("/api/me", guards.requireUser, async (req, res, next) => {
     try {
+      // Courses made before author ids existed get this user's id, so they show on the public profile.
+      await db.update(CourseList).set({ authorId: req.user.id }).where(and(eq(CourseList.createdBy, req.user.email), isNull(CourseList.authorId)));
       res.json({
+        id: req.user.id,
         isAdmin: req.user.isAdmin,
         courseCount: await countCourses(db, req.user.email),
         courseLimit: FREE_COURSE_LIMIT,

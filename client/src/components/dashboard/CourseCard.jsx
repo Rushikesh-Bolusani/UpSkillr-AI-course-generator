@@ -10,6 +10,7 @@ import {
   HiOutlinePlay,
   HiOutlineTrash,
 } from "react-icons/hi2";
+import UserAvatar from "@/components/UserAvatar";
 import ShareButton from "@/components/ShareButton";
 import {
   AlertDialog,
@@ -124,8 +125,12 @@ const CourseCard = ({ course, refreshData, displayUser = false, done = 0 }) => {
         )}
         {displayUser && course?.userName && (
           <div className="mt-auto flex items-center gap-2 border-t pt-3 text-sm">
-            {course?.userProfileImage && <img src={course.userProfileImage} alt="" width={24} height={24} className="size-6 rounded-full" />}
-            <span className="truncate text-muted-foreground">{course?.userName}</span>
+            {course?.userProfileImage && <UserAvatar src={course.userProfileImage} className="size-6" />}
+            {course?.authorId ? (
+              <Link to={`/u/${course.authorId}`} className="truncate text-muted-foreground hover:text-brand hover:underline">{course.userName}</Link>
+            ) : (
+              <span className="truncate text-muted-foreground">{course?.userName}</span>
+            )}
           </div>
         )}
       </div>
