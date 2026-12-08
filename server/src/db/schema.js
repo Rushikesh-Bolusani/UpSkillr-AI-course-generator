@@ -1,4 +1,4 @@
-import { boolean, index, integer, json, pgTable, serial, timestamp, uniqueIndex, varchar } from "drizzle-orm/pg-core";
+import { boolean, index, integer, json, pgTable, serial, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/pg-core";
 
 export const CourseList = pgTable(
   "courseList",
@@ -27,8 +27,8 @@ export const Chapters = pgTable(
     chapterId: varchar("chapterId").notNull(),
     content: json("content").notNull(),
     videoId: varchar("videoId").notNull(),
-    // Practice questions, made on first request; regenerating the chapter writes a new row without one.
-    quiz: json("quiz"),
+    // Source-grounded chapters: [{ n, source, page, text }] for each [n] the text cites.
+    citations: json("citations"),
   },
   (t) => [index("chapters_course_chapter").on(t.courseId, t.chapterId)]
 );
@@ -45,3 +45,34 @@ export const Progress = pgTable(
   },
   (t) => [uniqueIndex("progress_user_course_chapter").on(t.userEmail, t.courseId, t.chapterIndex)]
 );
+
+// A file or web page a user uploaded to build a course from. courseId stays null until a course is created with it.
+export const Sources = pgTable(
+  "sources",
+  {
+    id: varchar("id").primaryKey(),
+    userEmail: varchar("userEmail").notNull(),
+    courseId: varchar("courseId"),
+    name: varchar("name").notNull(),
+    kind: varchar("kind").notNull(),
+    url: varchar("url"),
+    pages: integer("pages"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  (t) => [index("sources_course").on(t.courseId), index("sources_user").on(t.userEmail)]
+);
+
+// ~800-token pieces of a source with their embedding (unit-length vector, stored as a JSON array).
+export const SourceChunks = pgTable(
+  "sourceChunks",
+  {
+    id: serial("id").primaryKey(),
+    sourceId: varchar("sourceId").notNull(),
+    position: integer("position").notNull(),
+    page: integer("page"),
+    text: text("text").notNull(),
+    embedding: json("embedding").notNull(),
+  },
+  (t) => [index("sourcechunks_source").on(t.sourceId)]
+);
+

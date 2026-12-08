@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useUser } from "@clerk/react";
 import { HiArrowLeft, HiOutlinePrinter } from "react-icons/hi2";
+import { Wordmark } from "@/components/Logo";
 import PageTitle from "@/components/PageTitle";
 import { Button } from "@/components/ui/button";
 import { useCourseProgress } from "@/lib/progress";
@@ -36,7 +37,7 @@ const Certificate = () => {
       </div>
       <div className="mx-auto aspect-[1.414] max-w-4xl rounded-2xl bg-white p-3 text-zinc-900 shadow-2xl print:shadow-none">
         <div className="flex h-full flex-col items-center justify-center rounded-xl border-4 border-double border-violet-300 px-8 text-center">
-          <img src="/logo.png" alt="" width={56} height={56} className="rounded-xl" />
+          <Wordmark className="text-3xl" />
           <p className="mt-6 text-sm font-medium uppercase tracking-[0.3em] text-violet-600">Certificate of completion</p>
           <p className="mt-6 text-zinc-500">This certifies that</p>
           <p className="mt-2 text-4xl font-bold sm:text-5xl">{user.fullName || user.username}</p>

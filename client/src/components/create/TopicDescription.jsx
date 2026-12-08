@@ -22,7 +22,7 @@ const TopicDescription = () => {
         <Input id="topic" className="mt-3 h-12 text-base" placeholder="e.g. Python for data analysis" maxLength={200} value={topic} onChange={(e) => set("topic", e.target.value)} autoFocus />
         <div className="mt-3 flex flex-wrap gap-2">
           {(ideas[userCourseInput?.category] ?? []).map((idea) => (
-            <button key={idea} type="button" onClick={() => set("topic", idea)} className="rounded-full border px-3 py-1 text-xs text-muted-foreground hover:border-primary hover:text-primary">
+            <button key={idea} type="button" onClick={() => set("topic", idea)} className="rounded-full border px-3 py-1 text-xs text-muted-foreground hover:border-primary hover:text-brand">
               {idea}
             </button>
           ))}

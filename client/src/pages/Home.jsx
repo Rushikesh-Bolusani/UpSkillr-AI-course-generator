@@ -9,7 +9,7 @@ import {
   HiOutlineListBullet,
   HiOutlinePencilSquare,
   HiOutlinePlayCircle,
-  HiOutlineQuestionMarkCircle,
+  HiOutlineDocumentText,
   HiOutlineRocketLaunch,
 } from "react-icons/hi2";
 import CourseCard from "@/components/dashboard/CourseCard";
@@ -24,7 +24,7 @@ const features = [
   { icon: HiOutlineListBullet, title: "An outline in seconds", text: "Describe what you want to learn and get a chapter plan matched to your level and time." },
   { icon: HiOutlinePencilSquare, title: "You stay the editor", text: "Rename chapters, rewrite descriptions and change the cover before any content is written." },
   { icon: HiOutlinePlayCircle, title: "A video for every chapter", text: "Each chapter comes with a matching YouTube lesson, so you can read or watch." },
-  { icon: HiOutlineQuestionMarkCircle, title: "Quizzes that check you", text: "Five questions per chapter, written from the chapter itself, with explanations." },
+  { icon: HiOutlineDocumentText, title: "Built from your sources", text: "Upload PDFs, notes or links and every chapter cites the passage it comes from." },
   { icon: HiOutlineChartBar, title: "Progress that follows you", text: "Mark chapters done and pick up where you stopped, on any device." },
   { icon: HiOutlineGlobeAlt, title: "Share and explore", text: "Publish with one link, and browse courses other learners made." },
 ];
@@ -32,7 +32,7 @@ const features = [
 const steps = [
   { icon: HiOutlineAcademicCap, title: "Choose a topic", text: "Pick a category, describe the course, then set the level, duration and number of chapters." },
   { icon: HiOutlineArrowPath, title: "Review the outline", text: "Gemini drafts the chapters. Edit anything that doesn't fit, then generate the content." },
-  { icon: HiOutlineRocketLaunch, title: "Start learning", text: "Read, watch, take the quizzes and track your progress. Share the course when you're done." },
+  { icon: HiOutlineRocketLaunch, title: "Start learning", text: "Read, watch and track your progress. Share the course when you're done." },
 ];
 
 const faqs = [
@@ -60,7 +60,7 @@ const useCatalogue = () => {
 const Section = ({ id, eyebrow, title, text, children }) => (
   <section id={id} className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
     <div className="mx-auto max-w-2xl text-center">
-      <p className="text-sm font-medium text-primary">{eyebrow}</p>
+      <p className="text-sm font-medium text-brand">{eyebrow}</p>
       <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h2>
       {text && <p className="mt-3 text-muted-foreground">{text}</p>}
     </div>
@@ -79,7 +79,7 @@ const Home = () => {
     [total ?? "–", "public courses"],
     [categories || "–", "categories"],
     ["30", "chapters max per course"],
-    ["5", "quiz questions per chapter"],
+    ["5", "sources per course"],
   ];
   return (
     <>
@@ -100,11 +100,11 @@ const Home = () => {
           </dl>
         </div>
 
-        <Section eyebrow="Features" title="Everything a course needs" text="From the first outline to the last quiz, in one place.">
+        <Section eyebrow="Features" title="Everything a course needs" text="From the first outline to the last chapter, in one place.">
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {features.map(({ icon: Icon, title, text }) => (
               <div key={title} className="group rounded-2xl border bg-card p-6 transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg">
-                <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-2xl text-primary transition group-hover:bg-primary group-hover:text-white">
+                <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-2xl text-brand transition group-hover:bg-primary group-hover:text-white">
                   <Icon />
                 </span>
                 <h3 className="mt-4 font-semibold">{title}</h3>
@@ -120,7 +120,7 @@ const Home = () => {
               {steps.map(({ icon: Icon, title, text }, i) => (
                 <li key={title} className="relative rounded-2xl border bg-card p-6">
                   <span className="absolute right-5 top-4 text-5xl font-bold text-muted-foreground/15">{i + 1}</span>
-                  <Icon className="text-3xl text-primary" />
+                  <Icon className="text-3xl text-brand" />
                   <h3 className="mt-4 font-semibold">{title}</h3>
                   <p className="mt-1.5 text-sm text-muted-foreground">{text}</p>
                 </li>

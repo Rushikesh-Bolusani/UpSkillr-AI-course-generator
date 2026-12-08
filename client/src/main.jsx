@@ -9,8 +9,10 @@ import "./index.css";
 
 const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
-// Clerk's sign-in and account popups follow the app theme.
-const darkClerk = { colorPrimary: "#875bf9", colorText: "#fafafa", colorBackground: "#141414", colorInputBackground: "#1f1f1f", colorInputText: "#fafafa" };
+// Clerk's sign-in and account popups follow the app theme (same colors as the tokens in index.css).
+// Clerk 6 names: colorForeground/colorInput/colorInputForeground; the old colorText etc. are silently ignored.
+const lightClerk = { colorPrimary: "#7c4cf1", colorForeground: "#09090b", colorMutedForeground: "#6b6b76", colorBackground: "#ffffff", colorInput: "#ffffff", colorInputForeground: "#09090b", colorNeutral: "#09090b" };
+const darkClerk = { colorPrimary: "#7a4be3", colorForeground: "#f5f5f5", colorMutedForeground: "#a1a1aa", colorBackground: "#111114", colorInput: "#1d1d21", colorInputForeground: "#f5f5f5", colorNeutral: "#ffffff", colorBorder: "#2a2a30" };
 
 const Clerk = ({ children }) => {
   const navigate = useNavigate();
@@ -25,7 +27,7 @@ const Clerk = ({ children }) => {
       signInFallbackRedirectUrl="/dashboard"
       signUpFallbackRedirectUrl="/dashboard"
       afterSignOutUrl="/"
-      appearance={{ variables: dark ? darkClerk : { colorPrimary: "#875bf9" } }}
+      appearance={{ variables: dark ? darkClerk : lightClerk }}
     >
       {children}
     </ClerkProvider>

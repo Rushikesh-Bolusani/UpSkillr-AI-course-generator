@@ -105,14 +105,14 @@ const CourseCard = ({ course, refreshData, displayUser = false, done = 0 }) => {
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
           <h3 className="line-clamp-2 font-semibold leading-snug">
-            <Link to={"/course/" + course?.courseId} className="hover:text-primary">{name}</Link>
+            <Link to={"/course/" + course?.courseId} className="hover:text-brand">{name}</Link>
           </h3>
           <ShareButton courseId={course?.courseId} />
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1"><HiOutlineBookOpen /> {total} chapters</span>
           <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1"><HiOutlineClock /> {course?.courseOutput?.course?.duration}</span>
-          <span className="rounded-md bg-primary/10 px-2 py-1 font-medium text-primary">{course?.level}</span>
+          <span className="rounded-md bg-primary/10 px-2 py-1 font-medium text-brand">{course?.level}</span>
         </div>
         {done > 0 && (
           <div className="mt-auto">
@@ -147,7 +147,7 @@ const CourseCard = ({ course, refreshData, displayUser = false, done = 0 }) => {
                   className={`flex items-center justify-between rounded-lg border px-4 py-3 text-left capitalize hover:border-primary hover:bg-primary/10 ${current ? "border-primary bg-primary/10" : ""}`}
                 >
                   {category}
-                  {current && <HiCheck className="text-primary" aria-label="Current category" />}
+                  {current && <HiCheck className="text-brand" aria-label="Current category" />}
                 </button>
               );
             })}

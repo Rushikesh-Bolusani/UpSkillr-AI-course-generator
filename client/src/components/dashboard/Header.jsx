@@ -1,14 +1,17 @@
 import { useEffect, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
-import { useClerk, UserButton } from "@clerk/react";
-import { HiBars3, HiOutlineArrowRightOnRectangle, HiXMark } from "react-icons/hi2";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { useClerk, UserButton, useUser } from "@clerk/react";
+import { HiBars3, HiOutlineArrowRightOnRectangle, HiPlus, HiXMark } from "react-icons/hi2";
 import Logo from "@/components/Logo";
 import ThemeToggle from "@/components/ThemeToggle";
+import { Button } from "@/components/ui/button";
 import { navItem, useMenu } from "@/components/dashboard/Sidebar";
 import { useAccount } from "@/lib/useAccount";
 
 const Header = () => {
-  useAccount({ load: true });
+  const { account, isAdmin } = useAccount({ load: true });
+  const { user } = useUser();
+  const atLimit = account && !isAdmin && account.courseCount >= account.courseLimit;
   const menu = useMenu();
   const { signOut } = useClerk();
   const [open, setOpen] = useState(false);
@@ -29,8 +32,14 @@ const Header = () => {
             {open ? <HiXMark /> : <HiBars3 />}
           </button>
           <Logo to="/dashboard" className="md:hidden" />
+          <p className="hidden text-xl text-muted-foreground lg:block">
+            Welcome back, <span className="font-medium text-foreground">{user?.firstName || user?.fullName || "Learner"}</span>
+          </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          <Button asChild variant="startButton" size="sm">
+            <Link to={atLimit ? "/dashboard/upgrade" : "/create-course"}><HiPlus /> New course</Link>
+          </Button>
           <ThemeToggle />
           <span className="md:hidden"><UserButton /></span>
         </div>

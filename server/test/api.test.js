@@ -7,7 +7,7 @@ import { HttpError } from "../src/errors.js";
 import { rateLimit } from "../src/middleware/rateLimit.js";
 import { cachedLookup } from "../src/middleware/auth.js";
 
-let server, base, pg, aiFails = false, lastChapterCall, quizCalls = 0;
+let server, base, pg, aiFails = false, lastChapterCall, lastExcerpts;
 // Writes every chapter one request at a time, then publishes, like the client does.
 const generate = async (url, as) => {
   for (const i of [0, 1]) {
@@ -35,7 +35,11 @@ before(async () => {
       "courseOutput" json not null, "createdBy" varchar not null, username varchar, "userProfileImage" varchar,
       "courseBanner" varchar default '/course-cover.svg', publish boolean default false);
     create table chapters (id serial primary key, courseid varchar not null, "chapterId" varchar not null,
-      content json not null, "videoId" varchar not null, quiz json);
+      content json not null, "videoId" varchar not null, citations json);
+    create table sources (id varchar primary key, "userEmail" varchar not null, "courseId" varchar, name varchar not null,
+      kind varchar not null, url varchar, pages integer, "createdAt" timestamp not null default now());
+    create table "sourceChunks" (id serial primary key, "sourceId" varchar not null, position integer not null, page integer,
+      text text not null, embedding json not null);
     create table progress (id serial primary key, "userEmail" varchar not null, "courseId" varchar not null,
       "chapterIndex" integer not null, "completedAt" timestamp not null default now());
     create unique index progress_user_course_chapter on progress ("userEmail", "courseId", "chapterIndex");`);
@@ -43,25 +47,23 @@ before(async () => {
     db: drizzle(pg),
     adminEmails: ["admin@test.dev"],
     youtube: { findVideo: async () => "vid" },
+    fetchPage: async (url) => ({ url, type: "text/html; charset=utf-8", buffer: Buffer.from("<title>Cat page</title><p>Cats purr when calm.</p><script>evil()</script>") }),
     ai: {
-      courseLayout: async ({ noOfChapter, topic }) => {
+      // Texts about cats point one way, everything else the other, so retrieval ranks cat chunks first for a cat query.
+      embed: async (texts) => texts.map((t) => (/cat/i.test(t) ? [1, 0] : [0, 1])),
+      courseLayout: async ({ noOfChapter, topic }, excerpts) => {
         if (topic === "slow") await new Promise((r) => setTimeout(r, 50));
+        lastExcerpts = excerpts;
+        if (excerpts && topic === "Dogs") return { name: "x", description: "x", chapters: [], gaps: ["dog breeds"] };
         return {
-        name: "Py", description: "d",
+        name: excerpts ? topic : "Py", description: "d",
         chapters: Array.from({ length: noOfChapter }, (_, i) => ({ name: `c${i}`, about: "a", duration: "5m" })),
         };
-      },
-      chapterQuiz: async () => {
-        quizCalls++;
-        // one good question and one broken one (3 options), which the server must drop
-        return [
-          { question: "Q?", options: ["a", "b", "c", "d"], answer: 2, explanation: "because" },
-          { question: "Bad", options: ["a", "b", "c"], answer: 0, explanation: "" },
-        ];
       },
       chapterContent: async (topic, chapter, options) => {
         lastChapterCall = { topic, chapter, options };
         if (aiFails) throw new HttpError(502, "AI generation failed");
+        if (options.excerpts) return [{ title: chapter, description: "Cats purr [1]. Made up [9]." }];
         return [{ title: chapter, description: "x" }];
       },
     },
@@ -201,7 +203,7 @@ test("Clerk lookups are cached for a minute", async () => {
   assert.equal((await lookup("u1")).n, 2);
 });
 
-test("search, reading progress and chapter quizzes", async () => {
+test("search and reading progress", async () => {
   const created = await call("POST", "/api/courses", { as: "p@test.dev", body: { ...input, topic: "Search 100% me" } });
   const id = created.body.courseId;
   const url = `/api/courses/${id}`;
@@ -226,13 +228,11 @@ test("search, reading progress and chapter quizzes", async () => {
   assert.equal("createdBy" in reading[0].course, false);
   assert.deepEqual((await call("GET", "/api/courses/progress", { as: "other@test.dev" })).body, []);
 
-  // quiz: needs sign-in, broken questions are dropped, made once and then reused
-  assert.equal((await call("POST", `${url}/chapters/0/quiz`)).status, 401);
-  const quiz = await call("POST", `${url}/chapters/0/quiz`, { as: "r@test.dev" });
-  assert.deepEqual(quiz.body, [{ question: "Q?", options: ["a", "b", "c", "d"], answer: 2, explanation: "because" }]);
-  await call("POST", `${url}/chapters/0/quiz`, { as: "q@test.dev" });
-  assert.equal(quizCalls, 1);
-  assert.equal((await call("POST", `${url}/chapters/7/quiz`, { as: "r@test.dev" })).status, 404);
+  // streak: finished a chapter today (in any time zone), nothing for someone who hasn't
+  assert.deepEqual((await call("GET", "/api/courses/progress/streak?tz=-330", { as: "r@test.dev" })).body, { current: 1, longest: 1 });
+  assert.deepEqual((await call("GET", "/api/courses/progress/streak", { as: "other@test.dev" })).body, { current: 0, longest: 0 });
+  assert.equal((await call("GET", "/api/courses/progress/streak?tz=x", { as: "r@test.dev" })).status, 400);
+  assert.equal((await call("GET", "/api/courses/progress/streak")).status, 401);
 
   // deleting the course removes its chapters and everyone's progress
   assert.equal((await call("DELETE", url, { as: "p@test.dev" })).status, 204);
@@ -240,3 +240,55 @@ test("search, reading progress and chapter quizzes", async () => {
   const { rows } = await pg.query(`select count(*)::int as n from progress where "courseId" = $1`, [id]);
   assert.equal(rows[0].n, 0);
 });
+
+test("courses built from uploaded sources cite them", async () => {
+  const upload = (name, body, as = "g@test.dev") =>
+    fetch(`${base}/api/sources?name=${encodeURIComponent(name)}`, { method: "POST", headers: { "x-user": as, "content-type": "application/octet-stream" }, body })
+      .then(async (r) => ({ status: r.status, body: await r.json() }));
+  assert.equal((await upload("virus.exe", "x")).status, 400);
+  assert.equal((await upload("empty.txt", "")).status, 400);
+  assert.equal((await upload("fake.pdf", "not a pdf")).status, 400);
+  const file = await upload("cats.md", "# Cats\n\nCats sleep up to 16 hours a day.");
+  assert.equal(file.status, 201);
+  assert.deepEqual([file.body.name, file.body.kind, file.body.chunks], ["cats.md", "md", 1]);
+  const other = await upload("dogs.txt", "Dogs bark.");
+  // a web page: the title names it, scripts are not part of its text
+  const page = await call("POST", "/api/sources/url", { as: "g@test.dev", body: { url: "https://example.com/cats" } });
+  assert.deepEqual([page.status, page.body.name, page.body.kind], [201, "Cat page", "html"]);
+  const { rows: [pageChunk] } = await pg.query(`select text from "sourceChunks" where "sourceId" = $1`, [page.body.id]);
+  assert.equal(pageChunk.text, "Cats purr when calm.");
+
+  const body = { ...input, topic: "Cats", sourceIds: [file.body.id, other.body.id, page.body.id] };
+  // someone else's sources can't be used
+  assert.equal((await call("POST", "/api/courses", { as: "h@test.dev", body })).status, 400);
+  // sources that don't cover the topic: an error naming what's missing, no course
+  const dogs = await call("POST", "/api/courses", { as: "g@test.dev", body: { ...body, topic: "Dogs" } });
+  assert.deepEqual([dogs.status, dogs.body.message], [422, "Your sources don't cover this topic: dog breeds"]);
+
+  const created = await call("POST", "/api/courses", { as: "g@test.dev", body });
+  assert.equal(created.status, 201);
+  assert.deepEqual([created.body.courseOutput.course.grounded, created.body.courseOutput.course.gaps], [true, []]);
+  // the outline saw the cat sources first
+  assert.deepEqual(lastExcerpts.map((e) => e.source), ["cats.md", "Cat page", "dogs.txt"]);
+  // used sources belong to the course now: not removable on their own, not reusable
+  assert.equal((await call("DELETE", `/api/sources/${file.body.id}`, { as: "g@test.dev" })).status, 404);
+  assert.equal((await call("POST", "/api/courses", { as: "admin@test.dev", body })).status, 400);
+
+  const url = `/api/courses/${created.body.courseId}`;
+  assert.equal((await call("POST", `${url}/content/0`, { as: "g@test.dev" })).status, 200);
+  assert.equal(lastChapterCall.options.excerpts.length, 3);
+  const chapter = (await call("GET", `${url}/chapters/0`, { as: "g@test.dev" })).body;
+  // [9] pointed at no excerpt, so it is dropped; [1] keeps the exact text it cites
+  assert.equal(chapter.content[0].description, "Cats purr [1]. Made up .");
+  assert.deepEqual(chapter.citations.map((c) => [c.n, c.source, c.page]), [[1, "cats.md", null]]);
+  assert.equal(chapter.citations[0].text, "# Cats Cats sleep up to 16 hours a day.");
+
+  // an unused source can be removed; deleting the course removes its sources and chunks
+  const spare = await upload("spare.txt", "Cats again.");
+  assert.equal((await call("DELETE", `/api/sources/${spare.body.id}`, { as: "h@test.dev" })).status, 404);
+  assert.equal((await call("DELETE", `/api/sources/${spare.body.id}`, { as: "g@test.dev" })).status, 204);
+  assert.equal((await call("DELETE", url, { as: "g@test.dev" })).status, 204);
+  const { rows } = await pg.query(`select (select count(*) from sources)::int as s, (select count(*) from "sourceChunks")::int as c`);
+  assert.deepEqual(rows[0], { s: 0, c: 0 });
+});
+

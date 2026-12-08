@@ -2,7 +2,7 @@ import { HiCheckCircle } from "react-icons/hi2";
 import Logo from "@/components/Logo";
 import ThemeToggle from "@/components/ThemeToggle";
 
-const points = ["2 free courses, up to 10 chapters each", "A video and a quiz for every chapter", "Progress saved to your account"];
+const points = ["2 free courses, up to 10 chapters each", "A video for every chapter", "Progress saved to your account"];
 
 export default function AuthPage({ children }) {
   return (

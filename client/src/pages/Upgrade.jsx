@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useAccount } from "@/lib/useAccount";
 
 const plans = [
-  { name: "Free", price: "₹0", note: "for everyone", features: ["2 courses", "Up to 10 chapters per course", "Videos and quizzes", "Progress and certificates"] },
+  { name: "Free", price: "₹0", note: "for everyone", features: ["2 courses", "Up to 10 chapters per course", "A video for every chapter", "Progress and certificates"] },
   { name: "Extended", price: "On request", note: "for teams and teachers", features: ["More courses", "Up to 30 chapters per course", "Everything in Free", "Direct support"], highlight: true },
 ];
 
@@ -25,7 +25,7 @@ const Upgrade = () => {
             <p className="mt-3 text-3xl font-bold">{plan.price}</p>
             <p className="text-sm text-muted-foreground">{plan.note}</p>
             <ul className="mt-6 space-y-2 text-sm">
-              {plan.features.map((f) => <li key={f} className="flex items-center gap-2"><HiCheck className="text-primary" /> {f}</li>)}
+              {plan.features.map((f) => <li key={f} className="flex items-center gap-2"><HiCheck className="text-brand" /> {f}</li>)}
             </ul>
             {plan.highlight ? (
               <Button asChild variant="startButton" className="mt-6 w-full"><Link to="/contact">Contact us</Link></Button>

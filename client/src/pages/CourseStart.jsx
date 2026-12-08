@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { HiArrowLeft, HiArrowRight, HiBars3, HiCheck, HiOutlineTrophy, HiXMark } from "react-icons/hi2";
 import ChapterContent from "@/components/course/ChapterContent";
 import ChapterListCard from "@/components/course/ChapterListCard";
-import ChapterQuiz from "@/components/course/ChapterQuiz";
 import PageTitle from "@/components/PageTitle";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -56,7 +55,7 @@ const CourseStart = () => {
   // ← and → move between chapters, unless the reader is typing somewhere.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest?.("input, textarea, [contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target.closest?.("input, textarea, [contenteditable], [role=dialog]") || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "ArrowRight") go(selected + 1);
       if (e.key === "ArrowLeft") go(selected - 1);
     };
@@ -88,7 +87,7 @@ const CourseStart = () => {
           </button>
         </div>
         <div className="space-y-3 border-b p-4">
-          <Link to={`/course/${courseId}`} className="line-clamp-2 font-semibold leading-snug hover:text-primary">{course?.courseOutput?.course?.name}</Link>
+          <Link to={`/course/${courseId}`} className="line-clamp-2 font-semibold leading-snug hover:text-brand">{course?.courseOutput?.course?.name}</Link>
           <div>
             <div className="mb-1.5 flex justify-between text-xs text-muted-foreground">
               <span>{finished} of {chapters.length} chapters done</span>
@@ -125,9 +124,9 @@ const CourseStart = () => {
                 index={selected}
                 total={chapters.length}
                 showCode={course?.category?.toLowerCase() === "programming"}
+                grounded={Boolean(course?.courseOutput?.course?.grounded)}
               />
               {contentError && <p className="mx-auto mt-6 max-w-3xl text-destructive">{contentError}</p>}
-              {content && <ChapterQuiz api={api} courseId={courseId} index={selected} saved={content.quiz} />}
 
               {content && (
                 <div className="mx-auto mt-8 flex max-w-3xl flex-wrap items-center justify-between gap-3 border-t pt-6">

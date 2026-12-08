@@ -37,11 +37,24 @@ const CourseBasicInfo = ({ course, onSaved, edit = true, start = !edit, cta }) =
     <section className="overflow-hidden rounded-2xl border bg-card">
       <div className="grid gap-0 md:grid-cols-[1.2fr_1fr]">
         <div className="flex flex-col justify-center gap-4 p-6 sm:p-8 bg-glow">
-          <span className="w-fit rounded-full bg-primary/10 px-3 py-1 text-xs font-medium capitalize text-primary">{course?.category}</span>
+          <div className="flex flex-wrap gap-2">
+            <span className="w-fit rounded-full bg-primary/10 px-3 py-1 text-xs font-medium capitalize text-brand">{course?.category}</span>
+            {info && (
+              <span className={`w-fit rounded-full px-3 py-1 text-xs font-medium ${info.grounded ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-muted text-muted-foreground"}`}>
+                {info.grounded ? "Source-grounded · cited" : "Not source-grounded"}
+              </span>
+            )}
+          </div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
             {info?.name} {edit && <EditCourseBasicInfo course={course} onSaved={onSaved} />}
           </h1>
           <p className="text-muted-foreground">{info?.description}</p>
+          {info?.gaps?.length > 0 && (
+            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+              <p className="font-medium">Not covered by the sources, so left out:</p>
+              <ul className="mt-1 list-disc pl-5">{info.gaps.map((g) => <li key={g}>{g}</li>)}</ul>
+            </div>
+          )}
           {(start || cta) && (
             <Button asChild size="lg" variant="startButton" className="w-fit">
               <Link to={`/course/${course?.courseId}/start`}><HiOutlinePlay /> {cta ?? "Start course"}</Link>

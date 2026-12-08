@@ -3,6 +3,7 @@ import { HttpError } from "./errors.js";
 import { createGuards } from "./middleware/auth.js";
 import { apiLimit } from "./middleware/rateLimit.js";
 import { countCourses, courseRoutes, FREE_COURSE_LIMIT } from "./routes/courses.js";
+import { sourceRoutes } from "./routes/sources.js";
 
 // Where the browser may load code and data from. Everything else (an injected script, a foreign iframe) is blocked.
 // clerkHost is the Clerk Frontend API host, which serves the sign-in UI and session calls.
@@ -27,7 +28,7 @@ export const contentSecurityPolicy = (clerkHost) => {
   ].join("; ");
 };
 
-export const createApp = ({ db, ai, youtube, auth, adminEmails = [], chaptersPerHour, clerkHost, requestsPerIp }) => {
+export const createApp = ({ db, ai, youtube, auth, adminEmails = [], chaptersPerHour, clerkHost, requestsPerIp, fetchPage }) => {
   const app = express();
   const csp = contentSecurityPolicy(clerkHost);
   const guards = createGuards(auth, adminEmails);
@@ -50,6 +51,7 @@ export const createApp = ({ db, ai, youtube, auth, adminEmails = [], chaptersPer
   app.use("/api", apiLimit(requestsPerIp));
   app.use("/api", auth.middleware());
   app.use("/api/courses", courseRoutes({ db, ai, youtube, guards, chaptersPerHour }));
+  app.use("/api/sources", sourceRoutes({ db, ai, guards, fetchPage }));
 
   app.get("/api/me", guards.requireUser, async (req, res, next) => {
     try {

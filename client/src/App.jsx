@@ -24,6 +24,7 @@ const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Explore = lazy(() => import("@/pages/Explore"));
 const ExplorePublic = lazy(() => import("@/pages/ExplorePublic"));
 const Logout = lazy(() => import("@/pages/Logout"));
+const Progress = lazy(() => import("@/pages/Progress"));
 const Upgrade = lazy(() => import("@/pages/Upgrade"));
 
 const Protected = () => (
@@ -81,6 +82,7 @@ const App = () => (
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/dashboard/explore" element={<Explore />} />
+          <Route path="/dashboard/progress" element={<Progress />} />
           <Route path="/dashboard/upgrade" element={<Upgrade />} />
           <Route path="/dashboard/admin-users" element={<AdminUsers />} />
           <Route path="/dashboard/logout" element={<Logout />} />

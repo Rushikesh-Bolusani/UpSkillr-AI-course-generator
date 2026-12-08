@@ -64,7 +64,7 @@ const CourseLayout = () => {
   return (
     <div className="max-w-5xl mx-auto">
       <div className="mb-6">
-        <p className="text-sm font-medium text-primary">Step 2 of 2 · Review the outline</p>
+        <p className="text-sm font-medium text-brand">Step 2 of 2 · Review the outline</p>
         <h1 className="text-3xl font-bold tracking-tight">Make it yours, then generate</h1>
         <p className="mt-1 text-muted-foreground">Edit the title, description, cover or any chapter. Content is written only when you click Generate.</p>
       </div>
