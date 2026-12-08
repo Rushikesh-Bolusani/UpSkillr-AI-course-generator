@@ -14,7 +14,7 @@ export const Wordmark = ({ className = "" }) => (
           <span className="text-[0.4em] leading-none tracking-normal [filter:grayscale(1)_sepia(1)_saturate(5)_hue-rotate(202deg)_brightness(0.75)] dark:[filter:grayscale(1)_sepia(1)_saturate(5)_hue-rotate(202deg)]">🧠</span>
         </span>
       </span>
-      llr
+      llr<span className="text-brand">.</span>
     </span>
   </span>
 );
