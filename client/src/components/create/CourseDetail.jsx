@@ -11,7 +11,7 @@ const CourseDetail = ({ course }) => {
     <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
       {items.map(([Icon, label, value]) => (
         <div key={label} className="flex items-center gap-3 rounded-2xl border bg-card p-4">
-          <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-xl text-primary"><Icon /></span>
+          <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-xl text-brand"><Icon /></span>
           <div>
             <p className="text-xs text-muted-foreground">{label}</p>
             <p className="font-semibold">{value}</p>

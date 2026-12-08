@@ -9,7 +9,7 @@ const ShareButton = ({ courseId }) =>
           .share({ title: "Check out this course!", url: courseUrl(courseId) })
           .catch(() => {})
       }
-      className="text-2xl cursor-pointer text-primary"
+      className="text-2xl cursor-pointer text-brand"
       title="Share URL"
     />
   ) : null;

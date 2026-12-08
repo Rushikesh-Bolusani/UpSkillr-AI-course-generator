@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 const facts = [
   ["Outline first", "You choose a category, topic, level, length and number of chapters. Gemini drafts an outline you can edit before anything else is written."],
   ["Then every chapter", "Each chapter is written in its own request, with a matching YouTube video. A failed chapter can be retried without losing the rest."],
-  ["Learn and check", "Mark chapters done as you read, take a five-question quiz per chapter, and get a certificate when you finish."],
+  ["Learn and check", "Mark chapters done as you read, keep a daily streak, and get a certificate when you finish."],
   ["Share with everyone", "Finished courses are public. Anyone with the link can read them, and they appear in Explore."],
 ];
 

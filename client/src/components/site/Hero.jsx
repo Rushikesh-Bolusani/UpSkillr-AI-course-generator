@@ -32,7 +32,7 @@ const ReaderPreview = () => {
           </aside>
           <div className="p-5 space-y-4 text-left">
             <div>
-              <p className="text-xs font-medium text-primary">Chapter 3</p>
+              <p className="text-xs font-medium text-brand">Chapter 3</p>
               <p className="font-semibold">Talking to PostgreSQL</p>
             </div>
             <div className="grid aspect-video place-items-center rounded-xl bg-gradient-to-br from-slate-800 to-slate-950">
@@ -62,14 +62,14 @@ const Hero = () => (
     <div className="bg-grid absolute inset-0" aria-hidden />
     <div className="relative mx-auto max-w-6xl px-4 pt-20 pb-16 sm:px-6 sm:pt-28 text-center">
       <span className="inline-flex items-center gap-2 rounded-full border bg-background/70 px-3 py-1 text-xs text-muted-foreground animate-fade-up">
-        <HiOutlineSparkles className="text-primary" /> Courses written by Google Gemini, shaped by you
+        <HiOutlineSparkles className="text-brand" /> Courses written by Google Gemini, shaped by you
       </span>
       <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl animate-fade-up [animation-delay:60ms]">
         Learn anything with a course <span className="text-gradient">built for you</span>.
       </h1>
       <p className="mx-auto mt-5 max-w-2xl text-lg text-muted-foreground animate-fade-up [animation-delay:120ms]">
         Pick a topic, a level and a length. UpSkillr drafts the outline, writes every chapter, finds a video for each one
-        and quizzes you as you go.
+        and tracks your progress.
       </p>
       <div className="mt-8 flex flex-wrap justify-center gap-3 animate-fade-up [animation-delay:160ms]">
         <Button asChild size="lg" variant="startButton">

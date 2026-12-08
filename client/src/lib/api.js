@@ -5,15 +5,17 @@ import { useAuth } from "@clerk/react";
 export const useApi = () => {
   const { getToken, isLoaded, userId } = useAuth();
   return useMemo(() => {
+    // A File is sent as the raw body; anything else as JSON.
     const request = async (method, path, body) => {
       const token = isLoaded && userId ? await getToken() : null;
+      const file = body instanceof Blob;
       const res = await fetch("/api" + path, {
         method,
         headers: {
           ...(token && { Authorization: `Bearer ${token}` }),
-          ...(body && { "Content-Type": "application/json" }),
+          ...(body && { "Content-Type": file ? "application/octet-stream" : "application/json" }),
         },
-        body: body && JSON.stringify(body),
+        body: body && (file ? body : JSON.stringify(body)),
       });
       if (res.status === 204) return null;
       const data = await res.json().catch(() => ({}));

@@ -55,7 +55,7 @@ const AdminUsers = () => {
                 <TableCell>{formatDate(user.createdAt)}</TableCell>
                 <TableCell>{formatDate(user.lastSignInAt)}</TableCell>
                 <TableCell className="text-right">
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${user.isAdmin ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{user.isAdmin ? "Admin" : "User"}</span>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${user.isAdmin ? "bg-primary/10 text-brand" : "bg-muted text-muted-foreground"}`}>{user.isAdmin ? "Admin" : "User"}</span>
                 </TableCell>
               </TableRow>
             ))}

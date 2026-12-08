@@ -9,7 +9,7 @@ const SitePage = ({ title, eyebrow, intro, children }) => (
     <Header />
     <main className="bg-glow">
       <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-        {eyebrow && <p className="text-sm font-medium text-primary">{eyebrow}</p>}
+        {eyebrow && <p className="text-sm font-medium text-brand">{eyebrow}</p>}
         <h1 className="mt-1 text-4xl font-bold tracking-tight">{title}</h1>
         {intro && <p className="mt-3 text-lg text-muted-foreground">{intro}</p>}
         <div className="mt-10">{children}</div>

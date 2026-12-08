@@ -1,9 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
-import { and, count, countDistinct, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
-import { Chapters, CourseList, Progress } from "../db/schema.js";
+import { and, count, countDistinct, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { Chapters, CourseList, Progress, SourceChunks, Sources } from "../db/schema.js";
 import { HttpError } from "../errors.js";
 import { rateLimit } from "../middleware/rateLimit.js";
+import { topChunks } from "../services/sources.js";
+import { streakOf } from "../services/streak.js";
+import { removeSources } from "./sources.js";
 
 const PAGE_SIZE = 6;
 export const FREE_COURSE_LIMIT = 2;
@@ -17,17 +20,20 @@ const categoryName = (value) => {
   return match;
 };
 
-// A quiz the model returned, kept only if every question is usable: 4 options and a valid answer.
-const cleanQuiz = (quiz) =>
-  (Array.isArray(quiz) ? quiz : [])
-    .filter((q) =>
-      typeof q?.question === "string" && Array.isArray(q.options) && q.options.length === 4 &&
-      q.options.every((o) => typeof o === "string") && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < 4)
-    .slice(0, 5)
-    .map(({ question, options, answer, explanation }) => ({ question, options, answer, explanation: String(explanation ?? "") }));
-
 // Escapes LIKE wildcards so a search for "100%" matches the text, not everything.
 const likePattern = (text) => `%${text.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
+
+// The [n] citations the model used, each with the excerpt it points at. Numbers that point at no excerpt are removed.
+export const citationsOf = (sections, excerpts) => {
+  const used = new Set();
+  const fix = (value) =>
+    typeof value === "string"
+      ? value.replace(/\[(\d{1,2})\](?!\()/g, (match, n) => (excerpts[n - 1] ? (used.add(Number(n)), match) : ""))
+      : value;
+  const content = sections.map((s) => ({ ...s, description: fix(s.description) }));
+  const citations = [...used].sort((a, b) => a - b).map((n) => ({ n, ...excerpts[n - 1] }));
+  return { content, citations };
+};
 
 const wrap = (fn) => (req, res, next) => fn(req, res).catch(next);
 
@@ -106,6 +112,17 @@ export const courseRoutes = ({ db, ai, youtube, guards, chaptersPerHour = 60 }) 
     return present(row, user);
   };
 
+  // The k chunks most similar to the query from the sources matching where, as excerpts to number and cite.
+  // shortcut: ranks every chunk of the course in memory (at most 5 sources x 150 chunks); move to pgvector if sources grow.
+  const retrieve = async (where, query, k) => {
+    const chunks = await db
+      .select({ source: Sources.name, page: SourceChunks.page, text: SourceChunks.text, embedding: SourceChunks.embedding })
+      .from(SourceChunks)
+      .innerJoin(Sources, eq(SourceChunks.sourceId, Sources.id))
+      .where(where);
+    return topChunks(chunks, query, k).map(({ source, page, text }) => ({ source, page, text }));
+  };
+
   // Categories are stored as typed at creation ("Health", "creative"), so match them case-insensitively.
   const categoryOf = sql`lower(${CourseList.category})`;
 
@@ -165,6 +182,18 @@ export const courseRoutes = ({ db, ai, youtube, guards, chaptersPerHour = 60 }) 
     );
   }));
 
+  // Reading streak: days in a row with a finished chapter, in the reader's time zone.
+  // tz is JavaScript's getTimezoneOffset(): minutes the reader's clock is behind UTC.
+  router.get("/progress/streak", requireUser, wrap(async (req, res) => {
+    const tz = Number(req.query.tz ?? 0);
+    if (!Number.isInteger(tz) || tz < -840 || tz > 840) throw new HttpError(400, "Invalid time zone");
+    const days = await db
+      .selectDistinct({ day: sql`to_char(${Progress.completedAt} - make_interval(mins => ${tz}::int), 'YYYY-MM-DD')` })
+      .from(Progress)
+      .where(eq(Progress.userEmail, req.user.email));
+    res.json(streakOf(days.map((d) => d.day), new Date(Date.now() - tz * 60_000).toISOString().slice(0, 10)));
+  }));
+
   router.post("/", requireUser, wrap(async (req, res) => {
     const { user } = req;
     const body = req.body ?? {};
@@ -176,6 +205,9 @@ export const courseRoutes = ({ db, ai, youtube, guards, chaptersPerHour = 60 }) 
       duration: text(body.duration, "duration"),
       noOfChapter: Number(body.noOfChapter),
     };
+    const sourceIds = body.sourceIds ?? [];
+    if (!Array.isArray(sourceIds) || sourceIds.length > 5 || sourceIds.some((id) => typeof id !== "string" || id.length > 64))
+      throw new HttpError(400, "Choose up to 5 sources");
     const maxChapters = user.isAdmin ? 30 : 10;
     if (!Number.isInteger(input.noOfChapter) || input.noOfChapter < 1 || input.noOfChapter > maxChapters)
       throw new HttpError(400, `Choose between 1 and ${maxChapters} chapters`);
@@ -183,13 +215,27 @@ export const courseRoutes = ({ db, ai, youtube, guards, chaptersPerHour = 60 }) 
     if (await atLimit()) throw new HttpError(403, "You have reached the free course limit");
     if (creating.has(user.email)) throw new HttpError(429, "A course is already being created. Please wait for it to finish.");
 
+    if (sourceIds.length) {
+      const owned = await db
+        .select({ id: Sources.id })
+        .from(Sources)
+        .where(and(inArray(Sources.id, sourceIds), eq(Sources.userEmail, user.email), isNull(Sources.courseId)));
+      if (owned.length !== new Set(sourceIds).size) throw new HttpError(400, "Some sources are missing. Upload them again.");
+    }
+
     creating.add(user.email);
-    let layout;
+    let layout, excerpts;
     try {
-      layout = await ai.courseLayout(input);
+      if (sourceIds.length) {
+        const [query] = await ai.embed([[input.topic, input.description].filter(Boolean).join(". ")], { query: true });
+        excerpts = await retrieve(inArray(Sources.id, sourceIds), query, 15);
+      }
+      layout = await ai.courseLayout(input, excerpts);
     } finally {
       creating.delete(user.email);
     }
+    if (excerpts && !layout?.chapters?.length)
+      throw new HttpError(422, "Your sources don't cover this topic" + (layout?.gaps?.length ? `: ${layout.gaps.join("; ")}` : "."));
     if (!Array.isArray(layout?.chapters) || !layout.chapters.length)
       throw new HttpError(502, "AI generation failed, please try again");
     // Count again: another request may have saved a course while Gemini was working.
@@ -204,13 +250,19 @@ export const courseRoutes = ({ db, ai, youtube, guards, chaptersPerHour = 60 }) 
         level: input.level,
         includeVideo: body.displayVideo === "No" ? "No" : "Yes",
         courseOutput: {
-          course: { ...layout, duration: input.duration, noOfChapters: layout.chapters.length },
+          course: {
+            ...layout,
+            duration: input.duration,
+            noOfChapters: layout.chapters.length,
+            ...(excerpts && { grounded: true, gaps: (layout.gaps ?? []).slice(0, 10) }),
+          },
         },
         createdBy: user.email,
         userName: user.name,
         userProfileImage: user.imageUrl,
       })
       .returning();
+    if (sourceIds.length) await db.update(Sources).set({ courseId: row.courseId }).where(inArray(Sources.id, sourceIds));
     res.status(201).json(present(row, user));
   }));
 
@@ -279,24 +331,6 @@ export const courseRoutes = ({ db, ai, youtube, guards, chaptersPerHour = 60 }) 
     res.status(204).end();
   }));
 
-  // Practice questions for a chapter: written once from the chapter text, then saved for every reader.
-  router.post("/:courseId/chapters/:index/quiz", requireUser, chapterLimit, wrap(async (req, res) => {
-    const course = await findVisible(req);
-    const [chapter] = await db
-      .select()
-      .from(Chapters)
-      .where(and(eq(Chapters.courseId, course.courseId), eq(Chapters.chapterId, req.params.index)));
-    if (!chapter) throw new HttpError(404, "Chapter not found");
-    if (!chapter.quiz) {
-      const name = course.courseOutput.course.chapters[Number(chapter.chapterId)]?.name ?? "";
-      const quiz = cleanQuiz(await ai.chapterQuiz(course.courseOutput.course.name, name, chapter.content ?? []));
-      if (!quiz.length) throw new HttpError(502, "AI generation failed, please try again");
-      chapter.quiz = quiz;
-      await db.update(Chapters).set({ quiz }).where(eq(Chapters.id, chapter.id));
-    }
-    res.json(chapter.quiz);
-  }));
-
   // One chapter per request, so a 30-chapter course never sits in one long all-or-nothing call
   // and a failure only costs that chapter. The client publishes once every chapter is written.
   router.post("/:courseId/content/:index", requireUser, chapterLimit, wrap(async (req, res) => {
@@ -305,14 +339,22 @@ export const courseRoutes = ({ db, ai, youtube, guards, chaptersPerHour = 60 }) 
     const index = /^\d+$/.test(req.params.index) ? Number(req.params.index) : -1;
     const chapter = chapters[index];
     if (!chapter) throw new HttpError(404, "Chapter not found");
-    const [content, videoId] = await Promise.all([
-      // The current title, so a renamed course is regenerated under its new name.
-      ai.chapterContent(title, chapter.name, { code: course.category.toLowerCase() === "programming" }),
+    const code = course.category.toLowerCase() === "programming";
+    // The current title, so a renamed course is regenerated under its new name.
+    const write = async () => {
+      if (!course.courseOutput.course.grounded) return { content: await ai.chapterContent(title, chapter.name, { code }) };
+      const [query] = await ai.embed([`${title}: ${chapter.name}. ${chapter.about}`], { query: true });
+      const excerpts = await retrieve(eq(Sources.courseId, course.courseId), query, 8);
+      if (!excerpts.length) throw new HttpError(400, "This course's sources are missing");
+      return citationsOf(await ai.chapterContent(title, chapter.name, { code, about: chapter.about, excerpts }), excerpts);
+    };
+    const [{ content, citations = null }, videoId] = await Promise.all([
+      write(),
       course.includeVideo === "No" ? "" : youtube.findVideo(`${title}: ${chapter.name}`),
     ]);
     const chapterId = String(index);
     // Insert first, then drop older copies: neon-http has no transactions, and this order never leaves the chapter empty.
-    const [row] = await db.insert(Chapters).values({ courseId: course.courseId, chapterId, content, videoId }).returning({ id: Chapters.id });
+    const [row] = await db.insert(Chapters).values({ courseId: course.courseId, chapterId, content, videoId, citations }).returning({ id: Chapters.id });
     await db.delete(Chapters).where(and(eq(Chapters.courseId, course.courseId), eq(Chapters.chapterId, chapterId), ne(Chapters.id, row.id)));
     res.json({ chapterId });
   }));
@@ -334,6 +376,8 @@ export const courseRoutes = ({ db, ai, youtube, guards, chaptersPerHour = 60 }) 
     await db.delete(CourseList).where(eq(CourseList.id, course.id));
     await db.delete(Chapters).where(eq(Chapters.courseId, course.courseId));
     await db.delete(Progress).where(eq(Progress.courseId, course.courseId));
+    const sources = await db.select({ id: Sources.id }).from(Sources).where(eq(Sources.courseId, course.courseId));
+    await removeSources(db, sources.map((s) => s.id));
     res.status(204).end();
   }));
 

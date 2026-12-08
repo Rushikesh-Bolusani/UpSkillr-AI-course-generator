@@ -24,8 +24,8 @@ const SelectCategory = () => {
               onClick={() => setUserCourseInput((prev) => ({ ...prev, category: item.name }))}
               className={`relative rounded-2xl border p-5 text-left transition hover:border-primary/50 ${active ? "border-primary bg-primary/5 ring-2 ring-primary/20" : "bg-card"}`}
             >
-              {active && <HiCheckCircle className="absolute right-4 top-4 text-xl text-primary" />}
-              <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-2xl text-primary"><Icon /></span>
+              {active && <HiCheckCircle className="absolute right-4 top-4 text-xl text-brand" />}
+              <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-2xl text-brand"><Icon /></span>
               <p className="mt-4 font-semibold">{item.label}</p>
               <p className="mt-1 text-sm text-muted-foreground">{item.text}</p>
             </button>

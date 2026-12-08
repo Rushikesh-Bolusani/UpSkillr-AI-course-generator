@@ -11,7 +11,7 @@ const ChapterList = ({ course, onSaved, edit = true, done = [], startLinks = fal
         const finished = done.includes(index);
         const body = (
           <div className="flex gap-4 rounded-2xl border bg-card p-4 transition hover:border-primary/40">
-            <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold ${finished ? "bg-emerald-500 text-white" : "bg-primary/10 text-primary"}`}>
+            <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold ${finished ? "bg-emerald-500 text-white" : "bg-primary/10 text-brand"}`}>
               {finished ? <HiCheck aria-label="Finished" /> : index + 1}
             </span>
             <div className="min-w-0 flex-1">

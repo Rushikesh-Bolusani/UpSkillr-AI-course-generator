@@ -7,8 +7,17 @@ An AI-powered platform for creating and managing online courses. Built using **R
 
 ## Features :sparkles:
 
+- **Courses from your own sources** :page_facing_up:
+    - Upload up to 5 PDF, DOCX, TXT or Markdown files (10 MB each), or paste links to web pages or PDFs.
+    - Text is split into ~800-token passages, embedded with Gemini (`gemini-embedding-001`) and stored in Postgres; retrieval ranks them by cosine similarity.
+    - Outlines and chapters are written only from the retrieved passages. Each paragraph cites them as [1], [2]; selecting a number shows the file, page and exact passage.
+    - Parts of the topic the sources don't cover are listed, never made up. "Topic only" mode still exists and is labelled "not source-grounded".
+    - Links are fetched server-side over http(s) only, with private and local addresses blocked.
+
+- **Progress** :chart_with_upwards_trend:
+    - The Progress page shows your current and longest streak (days in a row with a finished chapter, in your time zone), chapters finished, courses completed and how far you are in each course.
+
 - **Learning tools** :mortar_board:
-    - A five-question quiz per chapter, written from the chapter text, with explanations.
     - Reading progress saved to your account, so it follows you across devices.
     - A printable certificate once every chapter is done.
     - Search and category filters on Explore.
@@ -61,7 +70,7 @@ An AI-powered platform for creating and managing online courses. Built using **R
 | **React 19**    | A library for building the user interface.                                  |
 | **Vite 8**      | A fast development server and build tool.                                   |
 | **Express 5**   | A Node.js framework that runs the backend API.                              |
-| **PostgreSQL (Neon)** | Stores courses, chapters, quizzes and reading progress.               |
+| **PostgreSQL (Neon)** | Stores courses, chapters, sources and reading progress.               |
 | **Drizzle ORM** | Handles database queries and table definitions.                             |
 | **Clerk**       | Manages authentication and user profiles securely.                          |
 | **Gemini API**  | Generates AI-powered course content.                                        |
@@ -121,7 +130,7 @@ The Express server serves the API and the built React app from one process, so a
 What production mode adds:
 
 - Security headers: a strict Content-Security-Policy, HSTS, no framing, no MIME sniffing.
-- Limits: 600 API requests per IP per 10 minutes, 60 AI chapter or quiz requests per user per hour,
+- Limits: 600 API requests per IP per 10 minutes, 60 AI chapter requests per user per hour,
   2 free courses per user (admins exempt), 100 KB request bodies.
 - Hashed assets cached for a year, `index.html` never cached, graceful shutdown on `SIGTERM`.
 - `TRUST_PROXY` (default 1 in production) says how many proxies sit in front of the app, so limits see the real visitor IP.

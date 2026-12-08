@@ -1,7 +1,9 @@
 import { NavLink } from "react-router-dom";
-import { useClerk, useUser, UserButton } from "@clerk/react";
+import { useClerk, useUser } from "@clerk/react";
 import {
   HiOutlineArrowRightOnRectangle,
+  HiOutlineChartBar,
+  HiOutlineCog6Tooth,
   HiOutlineHome,
   HiOutlinePlusCircle,
   HiOutlineShieldCheck,
@@ -19,6 +21,7 @@ export const useMenu = () => {
   return [
     { name: "Dashboard", icon: HiOutlineHome, path: "/dashboard" },
     { name: "Create Course", icon: HiOutlinePlusCircle, path: "/create-course" },
+    { name: "Progress", icon: HiOutlineChartBar, path: "/dashboard/progress" },
     { name: "Explore", icon: HiOutlineSquare3Stack3D, path: "/dashboard/explore" },
     { name: "Upgrade", icon: HiOutlineSparkles, path: "/dashboard/upgrade" },
     ...(isAdmin ? [{ name: "Admin Users", icon: HiOutlineUsers, path: "/dashboard/admin-users" }] : []),
@@ -27,7 +30,7 @@ export const useMenu = () => {
 
 export const navItem = ({ isActive }) =>
   `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
-    isActive ? "bg-primary/10 text-primary font-medium" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+    isActive ? "bg-primary/10 text-brand font-medium" : "text-muted-foreground hover:bg-accent hover:text-foreground"
   }`;
 
 const Usage = () => {
@@ -56,7 +59,7 @@ const Usage = () => {
 
 const Sidebar = () => {
   const menu = useMenu();
-  const { signOut } = useClerk();
+  const { signOut, openUserProfile } = useClerk();
   const { user } = useUser();
   return (
     <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r bg-card/50 md:flex">
@@ -73,14 +76,20 @@ const Sidebar = () => {
       </nav>
       <div className="space-y-3 border-t p-3">
         <Usage />
-        {/* Profile last; the avatar opens Clerk's account menu. */}
-        <div className="flex items-center gap-3 rounded-xl p-2 hover:bg-accent">
-          <UserButton />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{user?.fullName || user?.username}</p>
-            <p className="truncate text-xs text-muted-foreground">{user?.primaryEmailAddress?.emailAddress}</p>
-          </div>
-        </div>
+        {/* Profile last: the whole card is one button that opens Clerk's account settings. */}
+        <button
+          type="button"
+          onClick={() => openUserProfile()}
+          className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <img src={user?.imageUrl} alt="" width={32} height={32} className="size-8 shrink-0 rounded-full bg-muted" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium">{user?.fullName || user?.username}</span>
+            <span className="block truncate text-xs text-muted-foreground">{user?.primaryEmailAddress?.emailAddress}</span>
+          </span>
+          <span className="sr-only">Manage account</span>
+          <HiOutlineCog6Tooth className="shrink-0 text-lg text-muted-foreground" aria-hidden />
+        </button>
       </div>
     </aside>
   );

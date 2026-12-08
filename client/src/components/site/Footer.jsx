@@ -14,7 +14,7 @@ const Footer = () => (
       <div className="md:col-span-2 space-y-3">
         <Logo />
         <p className="max-w-sm text-sm text-muted-foreground">
-          Turn any topic into a structured course with chapters, videos and quizzes, written by AI and edited by you.
+          Turn any topic into a structured course with chapters and videos, written by AI and edited by you.
         </p>
         <div className="flex gap-3 text-xl text-muted-foreground">
           <a href="https://github.com/Rushikesh-Bolusani" target="_blank" rel="noreferrer" aria-label="GitHub" className="hover:text-foreground">

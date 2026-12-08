@@ -12,6 +12,8 @@
     --popover-foreground: 240 10% 4%;
     --primary: 256 88% 63%;
     --primary-foreground: 0 0% 100%;
+    /* Violet for text and icons: 6.5:1 on chips and white (WCAG AA). --primary is for filled buttons. */
+    --brand: 256 75% 52%;
     --secondary: 240 5% 96%;
     --secondary-foreground: 240 6% 10%;
     --muted: 240 5% 96%;
@@ -34,8 +36,11 @@
     --card-foreground: 0 0% 96%;
     --popover: 240 8% 8%;
     --popover-foreground: 0 0% 96%;
-    --primary: 256 90% 68%;
+    /* Deep enough for white button text (5.7:1). */
+    --primary: 256 72% 58%;
     --primary-foreground: 0 0% 100%;
+    /* Light enough for text on the dark background (7.3:1) and chips (6.5:1). */
+    --brand: 256 90% 76%;
     --secondary: 240 5% 13%;
     --secondary-foreground: 0 0% 96%;
     --muted: 240 5% 12%;
@@ -47,7 +52,7 @@
     --success: 152 55% 48%;
     --border: 240 5% 16%;
     --input: 240 5% 20%;
-    --ring: 256 90% 68%;
+    --ring: 256 90% 76%;
   }
 }
 

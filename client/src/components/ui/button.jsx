@@ -19,8 +19,8 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         startButton: "bg-gradient-to-r from-primary to-fuchsia-500 text-white shadow-lg shadow-primary/25 hover:shadow-primary/40 hover:brightness-110",
-        soft: "bg-primary/10 text-primary hover:bg-primary/15",
-        link: "text-primary underline-offset-4 hover:underline",
+        soft: "bg-primary/10 text-brand hover:bg-primary/15",
+        link: "text-brand underline-offset-4 hover:underline",
       },
       size: {
         default: "h-9 px-4 py-2",
